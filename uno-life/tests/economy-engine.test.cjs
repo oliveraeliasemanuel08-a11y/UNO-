@@ -165,10 +165,25 @@ test("reintentar una compra con tarjeta no duplica el cobro", () => {
   a.payWithCard(card.id, 5000, "same-purchase");
   assert.equal(a.getBalance().bankCents, 45000);
 });
+test("cambiar de banco cancela deuda de tarjetas antiguas sin dejar deuda huérfana", () => {
+  const storage = new MemoryStorage();
+  const a = make("credit-bank-switch", storage);
+  a.openAccount("fenix");
+  a.receiveSalary(100000, { method: "cash", idempotencyKey: "salary" });
+  a.issueCard({ id: "classic", kind: "credit", requiredScore: 550, incomeMultiplier: 1 }, "issue");
+  const card = a.snapshot().cards[0];
+  a.payWithCard(card.id, 5000, "purchase");
+  assert.equal(a.snapshot().loansCents, 5000);
+  a.switchBank("marea", true, "switch-credit");
+  assert.equal(a.snapshot().loansCents, 0);
+  assert.equal(a.snapshot().cards[0].balanceCents, 0);
+  assert.equal(a.snapshot().cards[0].status, "cancelled");
+  assert.equal(a.audit().ok, true);
+});
 test("catálogo local ofrece 30 empresas, 10 empleos y encargos ficticios", () => {
   assert.equal(world.companies.length, 30);
   assert.equal(world.legalJobs.length, 10);
   assert.equal(world.undergroundJobs.length, 8);
   assert.equal(new Set(world.companies.map(x => x.region)).size, 3);
 });
-process.stdout.write("\n" + passed + "/17 pruebas superadas.\n");
+process.stdout.write("\n" + passed + "/18 pruebas superadas.\n");
