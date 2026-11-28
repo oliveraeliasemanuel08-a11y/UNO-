@@ -18,6 +18,7 @@ const cashBalance=()=>economy.getBalance();
 const readWorld=()=>{try{return JSON.parse(localStorage.getItem(worldKey)||"{}")}catch(e){return {}}};
 const saveWorld=x=>localStorage.setItem(worldKey,JSON.stringify(x));
 let worldState=readWorld(),activeTab="home",policeCase=null,selectedPay=localStorage.getItem("uno_life_payment_method")||"cash";
+function resolvePaymentMethod(){if(selectedPay==="card"){const card=economy.snapshot().cards.find(x=>x.status==="active");if(!card)throw Error("Necesitás una tarjeta activa para elegir ese medio.");return "bank";}return selectedPay==="bank"?"bank":"cash";}
 const cards=[
 {id:"debit-basic",name:"Débito Básica",kind:"debit",tier:"basic",price:100,cashbackBps:0,requiredScore:0,description:"Paga directamente con tu saldo bancario."},
 {id:"debit-plus",name:"Débito Plus",kind:"debit",tier:"plus",price:350,cashbackBps:100,requiredScore:0,description:"Débito con 1% de reintegro."},
@@ -87,13 +88,13 @@ function checkPolice(amount,method,source){
 function hire(jobId){
  const job=legalJobs.find(x=>x.id===jobId);if(!job)throw Error("Puesto no disponible.");
  const comp=WORLD.companies.find(c=>c.size===job.companySize)||WORLD.companies[0];
- worldState.job={id:job.id,name:job.name,salaryCents:job.salaryCents,company:comp.name,hiredAt:Date.now(),nextPayAt:Date.now()+86400000};saveWorld(worldState);toast("Contratación confirmada en "+comp.name+".");render();
+ worldState.job={id:job.id,name:job.name,salaryCents:job.salaryCents,company:comp.name,hiredAt:Date.now(),nextPayAt:Date.now()};saveWorld(worldState);toast("Contratación confirmada en "+comp.name+".");render();
 }
 function paySalary(){
  const job=worldState.job;if(!job)throw Error("Primero conseguí un trabajo.");
  if(Date.now()<(job.nextPayAt||0))throw Error("Tu próxima jornada se habilita mañana.");
  const pay=Math.max(1,Math.floor(job.salaryCents/30));
- const method=selectedPay;
+ const method=resolvePaymentMethod();
  const r=economy.receiveSalary(pay,{method,idempotencyKey:"salary:"+playerId+":"+job.id+":"+new Date().toISOString().slice(0,10),description:"Jornada laboral · "+job.name,source:"legal_salary",metadata:{company:job.company,jobId:job.id}});
  if(method==="bank")checkPolice(pay,method,"salary");
  job.nextPayAt=Date.now()+86400000;saveWorld(worldState);toast("Cobraste "+money(pay)+" por tu jornada.");render();
@@ -112,9 +113,10 @@ function acceptUnder(){
  const offer=worldState.offer;if(!offer)throw Error("No hay un encargo disponible.");
  const successRoll=(Date.now()+playerId.length*13)%100,success=successRoll>=offer.risk;
  if(success){
-  const r=economy.receive(offer.payoutCents,{method:selectedPay,idempotencyKey:"under:"+offer.id+":"+offer.offeredAt,type:"underground_job",source:"fictional_contract",description:"Encargo ficticio: "+offer.name});
+  const method=resolvePaymentMethod();
+ const r=economy.receive(offer.payoutCents,{method,idempotencyKey:"under:"+offer.id+":"+offer.offeredAt,type:"underground_job",source:"fictional_contract",description:"Encargo ficticio: "+offer.name});
   worldState.interviewLog.push({from:offer.contact,text:"Listo. Tu pago de "+money(offer.payoutCents)+" fue enviado."});
-  if(selectedPay==="bank")checkPolice(offer.payoutCents,selectedPay,"underground");
+  if(method==="bank")checkPolice(offer.payoutCents,method,"underground");
  }else{
   worldState.interviewLog.push({from:offer.contact,text:"El encargo salió mal. Se canceló el pago y tu nivel de riesgo aumentó."});
   worldState.heat=(worldState.heat||0)+offer.risk;
@@ -127,7 +129,7 @@ function createStore(){
  const name=($("#ulStoreName")?.value||"").trim();if(name.length<3)throw Error("El nombre necesita al menos tres caracteres.");
  const product=$("#ulStoreProduct")?.value||"Accesorios UNO",price=Math.round(Number($("#ulStorePrice")?.value||150)*100);
  if(!Number.isSafeInteger(price)||price<100||price>100000000)throw Error("Precio fuera del rango permitido.");
- economy.spend(50000,{method:selectedPay,idempotencyKey:"store-found:"+playerId,destination:"business_license",description:"Licencia de comercio "+name});
+ economy.spend(50000,{method:resolvePaymentMethod(),idempotencyKey:"store-found:"+playerId,destination:"business_license",description:"Licencia de comercio "+name});
  worldState.ownedStore={name,product,priceCents:price,customersPerHour:2,sales:0,revenueCents:0,lastProcessedAt:Date.now(),paymentMethod:selectedPay};saveWorld(worldState);toast("¡Tu comercio local ya abrió!");render();
 }
 function processOfflineStore(){
@@ -140,10 +142,10 @@ function processOfflineStore(){
  for(let i=0;i<customers;i++){
   const hourBucket=Math.floor(last/3600000)+i;
   const sale=Math.max(1,Math.floor(store.priceCents*(0.85+((hourBucket+playerId.length)%31)/100)));
-  try{economy.receive(sale,{method:store.paymentMethod||"cash",idempotencyKey:"store-sale:"+playerId+":"+store.name+":"+hourBucket,type:"store_sale",source:"npc_customer",description:"Venta a cliente IA · "+store.name,metadata:{store:store.name,customer:"npc"}});total+=sale;}catch(e){console.warn("UNO LIFE venta pendiente:",e);break;}
+  try{const payoutMethod=store.paymentMethod==="card"?"bank":(store.paymentMethod||"cash");if(store.paymentMethod==="card"&&!economy.snapshot().cards.some(c=>c.status==="active"))throw Error("No hay tarjeta activa para cobrar ventas.");economy.receive(sale,{method:payoutMethod,idempotencyKey:"store-sale:"+playerId+":"+store.name+":"+hourBucket,type:"store_sale",source:"npc_customer",description:"Venta a cliente IA · "+store.name,metadata:{store:store.name,customer:"npc"}});total+=sale;}catch(e){console.warn("UNO LIFE venta pendiente:",e);break;}
  }
  store.sales=(store.sales||0)+customers;store.revenueCents=(store.revenueCents||0)+total;store.lastProcessedAt=now;saveWorld(worldState);
- if((store.paymentMethod||"cash")==="bank")checkPolice(total,"bank","npc_store_sales");
+ if(["bank","card"].includes(store.paymentMethod||"cash"))checkPolice(total,"bank","npc_store_sales");
 }
 function policeReply(kind,freeText){
  if(!policeCase)return;
