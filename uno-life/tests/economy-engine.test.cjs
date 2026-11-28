@@ -87,6 +87,32 @@ test("libro contable conserva partida doble", () => {
   a.spend(1000, { method: "cash", idempotencyKey: "purchase" });
   assert.equal(a.audit().ok, true);
 });
+test("repetir el mismo cambio de banco no lo ejecuta dos veces", () => {
+  const a = make("switch-retry-test", new MemoryStorage());
+  a.openAccount("fenix");
+  a.receive(5000, { method: "cash", idempotencyKey: "switch-retry-income" });
+  a.deposit(2000, "switch-retry-deposit");
+  a.switchBank("marea", true, "switch-retry-key");
+  const retry = a.switchBank("marea", true, "switch-retry-key");
+  assert.equal(retry.selectedBankId, "marea");
+  assert.equal(a.getBalance().cashCents, 3000);
+  assert.equal(a.getBalance().bankCents, 0);
+});
+test("el cambio cancela tarjetas previas y registra saldos perdidos", () => {
+  const storage = new MemoryStorage();
+  const a = make("card-switch-test", storage);
+  a.openAccount("fenix");
+  const storageKey = "uno_life_economy_v1:" + encodeURIComponent("card-switch-test");
+  const raw = JSON.parse(storage.getItem(storageKey));
+  raw.bankCents = 3000;
+  raw.cards = [{ id: "debit-1", balanceCents: 1500, status: "active" }];
+  storage.setItem(storageKey, JSON.stringify(raw));
+  const account = make("card-switch-test", storage);
+  account.switchBank("delta", true, "card-switch-key");
+  assert.equal(account.snapshot().cards[0].balanceCents, 0);
+  assert.equal(account.snapshot().cards[0].status, "cancelled");
+  assert.equal(account.audit().ok, true);
+});
 test("tiendas desconectadas tienen un límite de tiempo calculable", () => {
   const a = make("offline-test", new MemoryStorage());
   const cap = config.maxOfflineAccrualMs;
