@@ -214,6 +214,7 @@
       const oldBankId = a.selectedBankId;
       const lostBank = a.bankCents;
       const lostCards = a.cards.reduce((sum, card) => sum + (Number.isSafeInteger(card.balanceCents) && card.balanceCents > 0 ? card.balanceCents : 0), 0);
+      const lostCardDebt = a.cards.reduce((sum, card) => sum + (card.kind === "credit" && Number.isSafeInteger(card.balanceCents) && card.balanceCents > 0 ? card.balanceCents : 0), 0);
       const entries = [];
       if (lostBank > 0) entries.push({ account: accountName("bank"), amountCents: -lostBank }, { account: "system:bank_switch_loss", amountCents: lostBank });
       for (const card of a.cards) {
@@ -225,6 +226,7 @@
           card.balanceCents = 0;
         }
         card.status = "cancelled";
+        if (card.kind === "credit" && card.balanceCents > 0) card.balanceCents = 0;
         card.cancelledAt = now();
         card.cancelReason = "bank_switch";
       }
@@ -233,6 +235,7 @@
         if (sum !== 0) fail("UNBALANCED_JOURNAL", "No se pudo registrar la pérdida de saldo de tarjetas.");
         applyEntries(a, entries.filter(e => e.account !== "system:card_balance_loss"));
       }
+      if (lostCardDebt > 0) a.loansCents = Math.max(0, a.loansCents - lostCardDebt);
       a.selectedBankId = bankId;
       a.ledger.push({
         id, type: "bank_switch", description: "Cambio de " + oldBankId + " a " + bankId,
