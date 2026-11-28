@@ -7969,7 +7969,7 @@ document.querySelectorAll('[data-standalone-game]').forEach(b=>b.addEventListene
           const now=Date.now(),cfg=range==='1H'?{step:60000,count:60}:range==='6H'?{step:300000,count:72}:range==='7D'?{step:600000,count:1008}:{step:900000,count:96};
           const start=now-cfg.step*cfg.count,rows=[];let prev=capitalHistoricalPriceAt(assetId,start);
           for(let i=0;i<cfg.count;i++){
-            const t=start+i*cfg.step,close=capitalHistoricalPriceAt(assetId,t+cfg.step),noise=capitalNoise(capitalHash(assetId+'c'+i+Math.floor(t/cfg.step)));
+            const t=start+i*cfg.step,close=t+cfg.step>=now-10000?capitalPrice(assetId,now):capitalHistoricalPriceAt(assetId,t+cfg.step),noise=capitalNoise(capitalHash(assetId+'c'+i+Math.floor(t/cfg.step)));
             const open=prev,high=Math.max(open,close)*(1+Math.abs(noise)*.0018),low=Math.min(open,close)*(1-Math.abs(noise)*.0018);
             rows.push({open,close,high,low});prev=close;
           }return rows;
@@ -8074,7 +8074,7 @@ document.querySelectorAll('[data-standalone-game]').forEach(b=>b.addEventListene
         function capitalRenderHistory(){
           const host=document.getElementById('capitalHistoryRows'),rows=capitalHistory();
           if(!host)return;
-          host.innerHTML=rows.length?rows.map(c=>'<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/5 p-3"><div><b class="text-xs">'+CAPITAL_ASSETS[c.asset].name+' · '+(c.direction==='up'?'SUBE':'BAJA')+'</b><div class="text-[10px] text-slate-500">'+new Date(c.createdAt).toLocaleString('es-AR')+' · '+capitalMoney(c.stake)+' '+CAPITAL_CURRENCY_NAMES[c.currency]+'</div></div><div class="text-right"><b class="text-xs '+(c.profit>=0?'text-emerald-300':'text-rose-300')+'">'+(c.status==='won'?'GANADO':c.status==='closed'?'CANCELADO':c.status==='sold'?'VENDIDO':'PERDIDO')+'</b><div class="text-[10px] text-slate-400">'+(c.profit>=0?'+':'-')+capitalMoney(Math.abs(c.profit))+' '+CAPITAL_CURRENCY_NAMES[c.currency]+'</div></div></div>').join(''):'<div class="rounded-xl border border-dashed border-white/10 p-5 text-center text-xs text-slate-500">Todavía no hay operaciones cerradas.</div>';
+          host.innerHTML=rows.length?rows.map(c=>'<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/5 p-3"><div><b class="text-xs">'+CAPITAL_ASSETS[c.asset].name+' · '+(c.direction==='investment'?'INVERSIÓN':c.direction==='up'?'SUBE':'BAJA')+'</b><div class="text-[10px] text-slate-500">'+new Date(c.createdAt).toLocaleString('es-AR')+' · '+capitalMoney(c.stake)+' '+CAPITAL_CURRENCY_NAMES[c.currency]+'</div></div><div class="text-right"><b class="text-xs '+(c.profit>=0?'text-emerald-300':'text-rose-300')+'">'+(c.status==='won'?'GANADO':c.status==='closed'?'CANCELADO':c.status==='sold'?'VENDIDO':'PERDIDO')+'</b><div class="text-[10px] text-slate-400">'+(c.profit>=0?'+':'-')+capitalMoney(Math.abs(c.profit))+' '+CAPITAL_CURRENCY_NAMES[c.currency]+'</div></div></div>').join(''):'<div class="rounded-xl border border-dashed border-white/10 p-5 text-center text-xs text-slate-500">Todavía no hay operaciones cerradas.</div>';
         }
         function capitalSwitchTab(tab){
           capitalTab=tab;
