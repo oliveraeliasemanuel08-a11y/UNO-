@@ -105,7 +105,7 @@ function checkOffer(){
  worldState.lastOfferCheck=now;
  if(!worldState.offer){
   let seed=(now+playerId.length*7919)%1000;
-  if(seed%9===0){const job=underJobs[Math.floor(seed/9)%underJobs.length];worldState.offer={...job,offeredAt:now,contact:["Sombra","Nico del Puerto","La Operadora","Señor N"][seed%4]};}
+  if(seed%9===0){const job=underJobs[Math.floor(seed/9)%underJobs.length],contact=["Sombra","Nico del Puerto","La Operadora","Señor N"][seed%4],place=["Puerto Azul","Distrito Central","Ruta Norte","Mercado Viejo","Costa Brava"][Math.floor(seed/4)%5],variant=["encargo urgente","trabajo reservado","favor especial","operación de alto riesgo"][Math.floor(seed/7)%4];worldState.offer={...job,id:job.id+"-"+seed,name:job.name+" · "+variant,description:job.description+" Zona: "+place+".",offeredAt:now,contact};worldState.interviewLog.push({from:contact,text:"Tengo un "+variant+" en "+place+". Si te interesa, revisá Trabajos en UNO LIFE."});}
  }
  saveWorld(worldState);render();if(worldState.offer)toast("Tenés un mensaje de "+worldState.offer.contact+".");else toast("Ningún contacto escribió esta vez.");
 }
