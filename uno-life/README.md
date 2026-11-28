@@ -16,6 +16,7 @@ UNO LIFE se carga desde `index.html` mediante cuatro scripts independientes. No 
 - Ocho tipos de encargos ficticios clandestinos que aparecen con baja frecuencia y se comunican por mensajes NPC.
 - Comercios fundados por el jugador y guardados solo en localStorage. Clientes IA locales generan ventas mientras el jugador está fuera, con tope de ocho horas y elección de efectivo, banco o tarjeta (la tarjeta deposita en la cuenta bancaria asociada).
 - Verificación narrativa de ingresos bancarios altos (desde UNO$ 20.000). El efectivo no activa esa verificación.
+- Negocios legales o turbios y una operación ficticia de regularización con comisión y probabilidad de fallo; no representa instrucciones reales.
 - Chat local con agente NPC para explicar el origen de ingresos. Las respuestas son simuladas por reglas; no es un servicio de IA remota.
 
 ## Cómo probar
@@ -26,7 +27,7 @@ Con Node.js 18 o superior:
 node uno-life/tests/economy-engine.test.cjs
 ```
 
-Resultado esperado: **17/17 pruebas superadas**.
+Resultado esperado: **18/18 pruebas superadas**.
 
 Para probar visualmente:
 1. Actualizá el repositorio con la rama integrada.
