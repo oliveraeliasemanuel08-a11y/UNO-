@@ -380,8 +380,12 @@
       if (card.limitCents <= 0 || card.balanceCents + amount > card.limitCents) fail("CREDIT_LIMIT", "La compra supera el límite disponible.");
       card.balanceCents += amount;
       a.loansCents += amount;
-      post(a,{idempotencyKey:id,type:"credit_card_purchase",description:description || ("Compra con " + card.name),amountCents:-amount,method:"card",metadata:{cardId,limitCents:card.limitCents},entries:[
+      const result = post(a,{idempotencyKey:id,type:"credit_card_purchase",description:description || ("Compra con " + card.name),amountCents:-amount,method:"card",metadata:{cardId,limitCents:card.limitCents},entries:[
         {account:"system:credit_receivable",amountCents:amount},{account:"system:merchant",amountCents:-amount}
+      ]});
+      const cashback = Math.floor(amount * card.cashbackBps / 10000);
+      if (cashback > 0 && !result.duplicate) post(load(),{idempotencyKey:id+":cashback",type:"card_cashback",description:"Reintegro " + card.name,amountCents:cashback,method:"bank",metadata:{cardId},entries:[
+        {account:"system:cashback",amountCents:-cashback},{account:accountName("bank"),amountCents:cashback}
       ]});
       return snapshot();
     }
@@ -393,8 +397,10 @@
       if (!card) fail("CARD_NOT_FOUND", "No encontramos la tarjeta de crédito.");
       const amount = asCents(amountCents);
       if (amount > card.balanceCents) fail("BILL_AMOUNT", "El pago supera la deuda de esa tarjeta.");
+      const wasFullPayment = amount === card.balanceCents;
       card.balanceCents -= amount;
       a.loansCents = Math.max(0, a.loansCents - amount);
+      a.creditScore = Math.min(850, a.creditScore + (wasFullPayment ? 15 : 3));
       post(a,{idempotencyKey,type:"credit_card_payment",description:"Pago de resumen " + card.name,amountCents:-amount,method:selected,metadata:{cardId},entries:[
         {account:accountName(selected),amountCents:-amount},{account:"system:credit_receivable",amountCents:amount}
       ]});
