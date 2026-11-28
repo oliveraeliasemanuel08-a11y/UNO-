@@ -204,6 +204,8 @@
       const a = load();
       const bank = BANKS.find(x => x.id === bankId);
       if (!bank) fail("UNKNOWN_BANK", "Ese banco comercial no está disponible.");
+      const id = idempotencyKey || "switch:" + playerId + ":" + a.selectedBankId + ":" + bankId + ":" + now();
+      if (a.transactionIds.includes(id)) return snapshot();
       if (!a.selectedBankId) fail("BANK_REQUIRED", "No hay un banco anterior para cambiar.");
       if (a.selectedBankId === bankId) fail("SAME_BANK", "Ya pertenecés a ese banco.");
       const oldBankId = a.selectedBankId;
@@ -213,15 +215,16 @@
       if (lostBank > 0) entries.push({ account: accountName("bank"), amountCents: -lostBank }, { account: "system:bank_switch_loss", amountCents: lostBank });
       for (const card of a.cards) {
         if (Number.isSafeInteger(card.balanceCents) && card.balanceCents > 0) {
-          entries.push({ account: "system:card_balance_loss", amountCents: card.balanceCents });
+          entries.push(
+            { account: "system:card_balance_loss", amountCents: card.balanceCents },
+            { account: "system:card_balance_source", amountCents: -card.balanceCents }
+          );
           card.balanceCents = 0;
         }
         card.status = "cancelled";
         card.cancelledAt = now();
         card.cancelReason = "bank_switch";
       }
-      const id = idempotencyKey || "switch:" + playerId + ":" + oldBankId + ":" + bankId + ":" + now();
-      if (a.transactionIds.includes(id)) return snapshot();
       if (entries.length) {
         const sum = entries.reduce((v, e) => v + e.amountCents, 0);
         if (sum !== 0) fail("UNBALANCED_JOURNAL", "No se pudo registrar la pérdida de saldo de tarjetas.");
