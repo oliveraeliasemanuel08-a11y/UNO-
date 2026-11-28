@@ -74,6 +74,9 @@
         cards: [],
         savingsCents: 0,
         loansCents: 0,
+        monthlyIncomeCents: 0,
+        incomeMonthKey: new Date(stamp).toISOString().slice(0, 7),
+        creditScore: 600,
         reputation: { legal: 0, business: 0, underground: 0 },
         ledger: [],
         transactionIds: [],
@@ -211,6 +214,7 @@
       const oldBankId = a.selectedBankId;
       const lostBank = a.bankCents;
       const lostCards = a.cards.reduce((sum, card) => sum + (Number.isSafeInteger(card.balanceCents) && card.balanceCents > 0 ? card.balanceCents : 0), 0);
+      const lostCardDebt = a.cards.reduce((sum, card) => sum + (card.kind === "credit" && Number.isSafeInteger(card.balanceCents) && card.balanceCents > 0 ? card.balanceCents : 0), 0);
       const entries = [];
       if (lostBank > 0) entries.push({ account: accountName("bank"), amountCents: -lostBank }, { account: "system:bank_switch_loss", amountCents: lostBank });
       for (const card of a.cards) {
@@ -222,6 +226,7 @@
           card.balanceCents = 0;
         }
         card.status = "cancelled";
+        if (card.kind === "credit" && card.balanceCents > 0) card.balanceCents = 0;
         card.cancelledAt = now();
         card.cancelReason = "bank_switch";
       }
@@ -230,6 +235,7 @@
         if (sum !== 0) fail("UNBALANCED_JOURNAL", "No se pudo registrar la pérdida de saldo de tarjetas.");
         applyEntries(a, entries.filter(e => e.account !== "system:card_balance_loss"));
       }
+      if (lostCardDebt > 0) a.loansCents = Math.max(0, a.loansCents - lostCardDebt);
       a.selectedBankId = bankId;
       a.ledger.push({
         id, type: "bank_switch", description: "Cambio de " + oldBankId + " a " + bankId,
@@ -299,6 +305,122 @@
       if (!["cash", "bank"].includes(from) || !["cash", "bank"].includes(to)) fail("INVALID_TRANSFER", "Solo se permiten transferencias entre efectivo y cuenta propia.");
       return move(amountCents, from, to, "internal_transfer", "Transferencia entre efectivo y banco", idempotencyKey);
     }
+    function issueCard(spec, idempotencyKey) {
+      const a = load();
+      requireBank(a);
+      const item = spec || {};
+      const id = String(idempotencyKey || ("card:" + playerId + ":" + now() + ":" + Math.random().toString(36).slice(2))).slice(0,160);
+      if (a.transactionIds.includes(id)) return snapshot();
+      if (a.cards.length >= 5) fail("CARD_LIMIT", "Podés tener hasta cinco tarjetas.");
+      if (!["debit", "credit"].includes(item.kind)) fail("INVALID_CARD", "Tipo de tarjeta no válido.");
+      if (item.kind === "credit") {
+        const requiredScore = Number(item.requiredScore) || 0;
+        const incomeMultiplier = Number(item.incomeMultiplier) || 0;
+        if (a.creditScore < requiredScore) fail("CREDIT_SCORE_LOW", "Tu puntaje no alcanza para esta tarjeta.");
+        if (a.monthlyIncomeCents <= 0 || incomeMultiplier <= 0) fail("INCOME_REQUIRED", "Necesitás ingresos laborales registrados para solicitar crédito.");
+      }
+      const limitCents = item.kind === "credit" ? Math.floor(a.monthlyIncomeCents * Number(item.incomeMultiplier || 1)) : 0;
+      const card = {
+        id: "ulc-" + now().toString(36) + "-" + Math.random().toString(36).slice(2,8),
+        productId: String(item.id || "debit-basic"),
+        name: String(item.name || "Tarjeta UNO LIFE").slice(0,60),
+        kind: item.kind,
+        tier: String(item.tier || "basic"),
+        cashbackBps: Math.max(0, Math.min(500, Number(item.cashbackBps) || 0)),
+        limitCents,
+        balanceCents: 0,
+        status: "active",
+        primary: a.cards.length === 0,
+        createdAt: now(),
+        dueDay: 10,
+        closeDay: 30
+      };
+      a.cards.push(card);
+      a.transactionIds.push(id);
+      a.ledger.push({id,type:"card_issued",description:"Emisión de " + card.name,amountCents:0,method:null,createdAt:now(),entries:[],metadata:{cardId:card.id,productId:card.productId}});
+      save(a);
+      return snapshot();
+    }
+    function setCardStatus(cardId, status) {
+      const a = load();
+      const card = a.cards.find(x => x.id === cardId);
+      if (!card) fail("CARD_NOT_FOUND", "No encontramos esa tarjeta.");
+      if (!["active", "blocked", "cancelled"].includes(status)) fail("INVALID_CARD_STATUS", "Estado de tarjeta inválido.");
+      if (card.status === "cancelled" && status !== "cancelled") fail("CARD_CANCELLED", "Una tarjeta cancelada no se puede reactivar.");
+      if (status === "cancelled" && card.kind === "credit" && card.balanceCents > 0) fail("CARD_HAS_DEBT", "Primero pagá el saldo pendiente de la tarjeta.");
+      card.status = status;
+      card.updatedAt = now();
+      if (status === "cancelled") card.cancelledAt = now();
+      save(a);
+      return snapshot();
+    }
+    function setPrimaryCard(cardId) {
+      const a = load();
+      const card = a.cards.find(x => x.id === cardId && x.status === "active");
+      if (!card) fail("CARD_NOT_ACTIVE", "Elegí una tarjeta activa.");
+      a.cards.forEach(x => { x.primary = x.id === cardId; });
+      save(a);
+      return snapshot();
+    }
+    function payWithCard(cardId, amountCents, idempotencyKey, description) {
+      const a = load();
+      requireBank(a);
+      const amount = asCents(amountCents);
+      const card = a.cards.find(x => x.id === cardId);
+      if (!card || card.status !== "active") fail("CARD_NOT_ACTIVE", "La tarjeta no está activa.");
+      const id = String(idempotencyKey || "");
+      if (!id) fail("IDEMPOTENCY_REQUIRED", "La compra necesita una clave única.");
+      if (card.kind === "debit") {
+        const result = post(a, {idempotencyKey:id,type:"card_purchase",description:description || ("Compra con " + card.name),amountCents:-amount,method:"card",metadata:{cardId},entries:[
+          {account:accountName("bank"),amountCents:-amount},{account:"system:merchant",amountCents:amount}
+        ]});
+        const cashback = Math.floor(amount * card.cashbackBps / 10000);
+        if (cashback > 0 && !result.duplicate) post(load(),{idempotencyKey:id+":cashback",type:"card_cashback",description:"Reintegro " + card.name,amountCents:cashback,method:"bank",metadata:{cardId},entries:[
+          {account:"system:cashback",amountCents:-cashback},{account:accountName("bank"),amountCents:cashback}
+        ]});
+        return snapshot();
+      }
+      if (card.limitCents <= 0 || card.balanceCents + amount > card.limitCents) fail("CREDIT_LIMIT", "La compra supera el límite disponible.");
+      card.balanceCents += amount;
+      a.loansCents += amount;
+      const result = post(a,{idempotencyKey:id,type:"credit_card_purchase",description:description || ("Compra con " + card.name),amountCents:-amount,method:"card",metadata:{cardId,limitCents:card.limitCents},entries:[
+        {account:"system:credit_receivable",amountCents:amount},{account:"system:merchant",amountCents:-amount}
+      ]});
+      const cashback = Math.floor(amount * card.cashbackBps / 10000);
+      if (cashback > 0 && !result.duplicate) post(load(),{idempotencyKey:id+":cashback",type:"card_cashback",description:"Reintegro " + card.name,amountCents:cashback,method:"bank",metadata:{cardId},entries:[
+        {account:"system:cashback",amountCents:-cashback},{account:accountName("bank"),amountCents:cashback}
+      ]});
+      return snapshot();
+    }
+    function payCardBill(cardId, amountCents, method, idempotencyKey) {
+      const a = load();
+      const selected = resolveMethod(method || "choice");
+      if (selected === "bank") requireBank(a);
+      const card = a.cards.find(x => x.id === cardId && x.kind === "credit");
+      if (!card) fail("CARD_NOT_FOUND", "No encontramos la tarjeta de crédito.");
+      const amount = asCents(amountCents);
+      if (amount > card.balanceCents) fail("BILL_AMOUNT", "El pago supera la deuda de esa tarjeta.");
+      const wasFullPayment = amount === card.balanceCents;
+      card.balanceCents -= amount;
+      a.loansCents = Math.max(0, a.loansCents - amount);
+      a.creditScore = Math.min(850, a.creditScore + (wasFullPayment ? 15 : 3));
+      post(a,{idempotencyKey,type:"credit_card_payment",description:"Pago de resumen " + card.name,amountCents:-amount,method:selected,metadata:{cardId},entries:[
+        {account:accountName(selected),amountCents:-amount},{account:"system:credit_receivable",amountCents:amount}
+      ]});
+      return snapshot();
+    }
+    function receiveSalary(amountCents, options) {
+      const opts = options || {};
+      const result = receive(amountCents,{...opts,type:"salary",source:opts.source || "salary"});
+      if (!result.duplicate) {
+        const a = load();
+        const month = new Date().toISOString().slice(0,7);
+        if (a.incomeMonthKey !== month) { a.incomeMonthKey = month; a.monthlyIncomeCents = 0; }
+        a.monthlyIncomeCents += asCents(amountCents);
+        save(a);
+      }
+      return snapshot();
+    }
     function ledger(options) {
       const a = load();
       const opts = options || {};
@@ -337,7 +459,7 @@
 
     return Object.freeze({
       playerId, currency: CONFIG.currency, getBanks, snapshot, getBalance, openAccount, switchBank,
-      deposit, withdraw, receive, spend, transferBetweenOwnBalances, ledger, format, markSeen,
+      deposit, withdraw, receive, receiveSalary, spend, transferBetweenOwnBalances, issueCard, setCardStatus, setPrimaryCard, payWithCard, payCardBill, ledger, format, markSeen,
       capOfflineElapsed, audit,
       errors: Object.freeze({
         EconomyError,
