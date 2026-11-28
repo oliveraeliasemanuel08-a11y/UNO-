@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const config = require("../uno-economy-config.js");
 global.UNO_ECONOMY_CONFIG = config;
 const Economy = require("../uno-economy-engine.js");
+const world = require("../uno-life-world.js");
 
 class MemoryStorage {
   constructor(seed) { this.data = new Map(Object.entries(seed || {})); }
@@ -120,4 +121,54 @@ test("tiendas desconectadas tienen un límite de tiempo calculable", () => {
   assert.equal(a.capOfflineElapsed(1000, 900), 0);
 });
 
-process.stdout.write("\n" + passed + "/12 pruebas superadas.\n");
+
+test("tarjeta débito paga desde banco y devuelve cashback", () => {
+  const a = make("debit-cashback", new MemoryStorage());
+  a.openAccount("fenix");
+  a.receive(100000, { method: "cash", idempotencyKey: "income" });
+  a.deposit(100000, "deposit");
+  a.issueCard({ id: "debit-plus", name: "Débito Plus", kind: "debit", cashbackBps: 100 }, "issue");
+  const card = a.snapshot().cards[0];
+  a.payWithCard(card.id, 10000, "purchase", "Compra de prueba");
+  assert.equal(a.getBalance().bankCents, 90100);
+  assert.equal(a.audit().ok, true);
+});
+test("crédito exige puntaje e ingreso y calcula límite", () => {
+  const a = make("credit-eligibility", new MemoryStorage());
+  a.openAccount("fenix");
+  expectCode(() => a.issueCard({ id: "gold", kind: "credit", requiredScore: 650, incomeMultiplier: 2 }, "nope"), "CREDIT_SCORE_LOW");
+  a.receiveSalary(100000, { method: "cash", idempotencyKey: "salary-1" });
+  assert.equal(a.snapshot().monthlyIncomeCents, 100000);
+  a.issueCard({ id: "classic", kind: "credit", requiredScore: 550, incomeMultiplier: 1, cashbackBps: 50 }, "classic");
+  const card = a.snapshot().cards[0];
+  assert.equal(card.limitCents, 100000);
+  a.payWithCard(card.id, 10000, "credit-purchase");
+  assert.equal(a.snapshot().cards[0].balanceCents, 10000);
+  assert.equal(a.getBalance().bankCents, 50);
+});
+test("tarjeta bloqueada no permite compras", () => {
+  const a = make("blocked-card", new MemoryStorage());
+  a.openAccount("fenix");
+  a.issueCard({ id: "debit", kind: "debit" }, "issue");
+  const card = a.snapshot().cards[0];
+  a.setCardStatus(card.id, "blocked");
+  expectCode(() => a.payWithCard(card.id, 100, "blocked-purchase"), "CARD_NOT_ACTIVE");
+});
+test("reintentar una compra con tarjeta no duplica el cobro", () => {
+  const a = make("card-idempotency", new MemoryStorage());
+  a.openAccount("fenix");
+  a.receive(50000, { method: "cash", idempotencyKey: "in" });
+  a.deposit(50000, "dep");
+  a.issueCard({ id: "debit", kind: "debit" }, "issue");
+  const card = a.snapshot().cards[0];
+  a.payWithCard(card.id, 5000, "same-purchase");
+  a.payWithCard(card.id, 5000, "same-purchase");
+  assert.equal(a.getBalance().bankCents, 45000);
+});
+test("catálogo local ofrece 30 empresas, 10 empleos y encargos ficticios", () => {
+  assert.equal(world.companies.length, 30);
+  assert.equal(world.legalJobs.length, 10);
+  assert.equal(world.undergroundJobs.length, 8);
+  assert.equal(new Set(world.companies.map(x => x.region)).size, 3);
+});
+process.stdout.write("\n" + passed + "/17 pruebas superadas.\n");
