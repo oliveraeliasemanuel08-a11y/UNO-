@@ -306,6 +306,8 @@
       const a = load();
       requireBank(a);
       const item = spec || {};
+      const id = String(idempotencyKey || ("card:" + playerId + ":" + now() + ":" + Math.random().toString(36).slice(2))).slice(0,160);
+      if (a.transactionIds.includes(id)) return snapshot();
       if (a.cards.length >= 5) fail("CARD_LIMIT", "Podés tener hasta cinco tarjetas.");
       if (!["debit", "credit"].includes(item.kind)) fail("INVALID_CARD", "Tipo de tarjeta no válido.");
       if (item.kind === "credit") {
@@ -314,8 +316,6 @@
         if (a.creditScore < requiredScore) fail("CREDIT_SCORE_LOW", "Tu puntaje no alcanza para esta tarjeta.");
         if (a.monthlyIncomeCents <= 0 || incomeMultiplier <= 0) fail("INCOME_REQUIRED", "Necesitás ingresos laborales registrados para solicitar crédito.");
       }
-      const id = String(idempotencyKey || ("card:" + playerId + ":" + now() + ":" + Math.random().toString(36).slice(2))).slice(0,160);
-      if (a.transactionIds.includes(id)) return snapshot();
       const limitCents = item.kind === "credit" ? Math.floor(a.monthlyIncomeCents * Number(item.incomeMultiplier || 1)) : 0;
       const card = {
         id: "ulc-" + now().toString(36) + "-" + Math.random().toString(36).slice(2,8),
