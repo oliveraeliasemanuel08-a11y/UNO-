@@ -1685,7 +1685,7 @@ body.performance-low .uno-card-art .evo-particle{display:none}
       <div class="grid gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(300px,.8fr)]">
         <section class="capital-panel min-w-0">
           <div class="flex flex-wrap items-start justify-between gap-3"><div><div class="capital-eyebrow">GLOBAL MARKET INDEX</div><h2 class="mt-1 text-xl font-black">Índice UNO CLUB</h2><div class="mt-2 flex items-baseline gap-3"><span id="capitalIndexValue" class="font-uno text-4xl text-white">1.000,00</span><span id="capitalIndexChange" class="text-sm font-black text-emerald-300">+0,00%</span></div></div><div class="text-right"><div class="capital-muted">EVENTO ACTIVO</div><div id="capitalEventName" class="mt-1 text-sm font-black text-amber-200">Analizando mercado...</div><div id="capitalEventDesc" class="mt-1 max-w-[230px] text-[10px] text-slate-400">El mercado se actualiza en tiempo global.</div></div></div>
-          <div class="mt-4 flex flex-wrap items-center justify-between gap-2"><div id="capitalChartAssetName" class="text-xs font-bold text-emerald-200">UNOcoins · Índice</div><div class="flex gap-1"><button data-capital-range="1H" class="capital-range">1H</button><button data-capital-range="6H" class="capital-range">6H</button><button data-capital-range="24H" class="capital-range active">24H</button><button data-capital-range="7D" class="capital-range">7D</button></div><span class="rounded-full border border-emerald-300/20 bg-emerald-400/10 px-2 py-1 text-[9px] font-black tracking-wider text-emerald-200">● ACTUALIZA CADA 15 S</span></div>
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-2"><div id="capitalChartAssetName" class="text-xs font-bold text-emerald-200">UNOcoins · Índice</div><div class="flex gap-1"><button data-capital-range="1H" class="capital-range">1H</button><button data-capital-range="6H" class="capital-range">6H</button><button data-capital-range="24H" class="capital-range active">24H</button><button data-capital-range="7D" class="capital-range">7D</button></div><span class="rounded-full border border-emerald-300/20 bg-emerald-400/10 px-2 py-1 text-[9px] font-black tracking-wider text-emerald-200">● ACTUALIZA CADA 10 S</span></div>
           <div id="capitalChart" class="mt-2 overflow-hidden rounded-xl border border-white/5 bg-[#050d16] p-2"></div>
           <div class="mt-3 grid gap-2 sm:grid-cols-3">
             <div class="rounded-xl border border-cyan-300/20 bg-cyan-400/5 p-3"><div class="text-[9px] font-black tracking-widest text-cyan-200">UNO AI · SENTIMIENTO</div><div id="capitalAISentiment" class="mt-1 text-xl font-black text-white">50/100</div><div id="capitalAIMood" class="text-[10px] text-slate-400">NEUTRAL</div></div>
@@ -1704,7 +1704,7 @@ body.performance-low .uno-card-art .evo-particle{display:none}
       </nav>
       <section id="capitalTabMarket" class="capital-panel">
         <div class="flex flex-wrap items-center justify-between gap-2"><div><div class="capital-eyebrow">LIVE MARKET</div><h2 class="text-xl font-black">Cotizaciones globales</h2></div><span class="text-[10px] text-slate-500">Precios simulados · iguales para todos</span></div>
-        <div id="capitalMarketTable" class="mt-4 overflow-x-auto"></div>
+        <div class="mt-4 grid gap-2 rounded-xl border border-cyan-300/20 bg-cyan-400/5 p-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"><label class="capital-label">Moneda para invertir<select id="capitalInvestmentCurrency" class="capital-input"><option value="coins">UNOcoins</option><option value="diamonds">Diamantes</option><option value="tokens">Tokens</option><option value="ether">UNO Éter</option><option value="nebula">UNO Nébula</option></select></label><label class="capital-label">Capital a invertir<input id="capitalInvestmentAmount" class="capital-input" type="number" min="1" step="1" value="100" inputmode="numeric"></label><div class="text-[10px] text-cyan-100/80">Elegí un activo y tocá INVERTIR. Podés vender cuando quieras y recuperar el valor actualizado.</div></div><div id="capitalMarketTable" class="mt-4 overflow-x-auto"></div>
         <div class="mt-4 rounded-xl border border-emerald-300/15 bg-emerald-400/5 p-3 text-[11px] leading-relaxed text-emerald-100/80">UNO AI analiza flujos agregados, momentum, medias, volatilidad y eventos para actualizar cotizaciones compartidas. Las señales son simuladas y no garantizan ganancias; los saldos y contratos siguen siendo del jugador.</div>
       </section>
       <section id="capitalTabContracts" class="capital-panel hidden">
@@ -7827,6 +7827,9 @@ document.querySelectorAll('[data-standalone-game]').forEach(b=>b.addEventListene
         const CAPITAL_MARKET_DOC_PATH=['artifacts',appId,'public','data','uno_market','capital_global'];
         let capitalMarketState=null,capitalMarketSyncBusy=false,capitalMarketLastSync=0;
         const CAPITAL_FLOW_KEY='uno_capital_pending_flows';
+        const CAPITAL_INVESTMENTS_KEY='uno_capital_investments';
+        function capitalInvestments(){const x=capitalRead(CAPITAL_INVESTMENTS_KEY,[]);return Array.isArray(x)?x:[]}
+        function capitalSaveInvestments(rows){localStorage.setItem(CAPITAL_INVESTMENTS_KEY,JSON.stringify(rows));scheduleClubProfileCloudSync?.()}
         function capitalLoadPendingFlows(){const f=capitalRead(CAPITAL_FLOW_KEY,{});return f&&typeof f==='object'?f:{}}
         function capitalQueueFlow(currency,delta){
           const flows=capitalLoadPendingFlows();flows[currency]=(Number(flows[currency])||0)+Number(delta||0);
@@ -7863,7 +7866,7 @@ document.querySelectorAll('[data-standalone-game]').forEach(b=>b.addEventListene
         function capitalMarketSeed(){
           const prices={},history={},indicators={};
           Object.keys(CAPITAL_ASSETS).forEach(k=>{prices[k]=CAPITAL_ASSETS[k].base;history[k]=[{t:Date.now(),p:prices[k]}];indicators[k]={momentum:0,volatility:0,trend:'LATERAL',signal:'ESPERAR',confidence:50}});
-          return {prices,changes:{},flows:{},volume:{},history,indicators,lastTick:Date.now(),lastHistoryAt:Date.now(),headline:'UNO AI está inicializando el mercado...',explanation:'Analizando liquidez, demanda, momentum y volatilidad.',mood:'neutral',sentiment:50,cycle:0,version:3};
+          return {prices,changes:{},flows:{},volume:{},history,indicators,lastTick:Date.now(),lastHistoryAt:Date.now(),headline:'UNO AI está inicializando el mercado...',explanation:'Analizando liquidez, demanda, momentum y volatilidad.',mood:'neutral',sentiment:50,cycle:0,version:4};
         }
         function capitalAIAnalyze(asset,price,history,flow,event,now){
           const points=(Array.isArray(history)?history:[]).filter(x=>Number.isFinite(Number(x.p))).slice(-24),returns=[];
@@ -7895,17 +7898,20 @@ document.querySelectorAll('[data-standalone-game]').forEach(b=>b.addEventListene
               const snap=await tx.get(marketRef),state=snap.exists()?snap.data():capitalMarketSeed(),now=Date.now();
               state.prices=state.prices||{};state.changes=state.changes||{};state.flows=state.flows||{};state.volume=state.volume||{};state.history=state.history||{};state.indicators=state.indicators||{};
               Object.keys(CAPITAL_ASSETS).forEach(k=>{if(!Number.isFinite(Number(state.prices[k]))||Number(state.prices[k])<=0)state.prices[k]=CAPITAL_ASSETS[k].base;if(!Array.isArray(state.history[k]))state.history[k]=[{t:Number(state.lastTick)||now,p:state.prices[k]}]});
-              const elapsed=Math.max(0,Math.min(40,Math.floor((now-(Number(state.lastTick)||now))/15000)));
+              if(Number(state.version||0)<4){state.version=4;state.headline='UNO AI · NUEVO CICLO DE MERCADO';state.explanation='Motor económico actualizado: actividad de agentes, oferta y demanda con movimientos alcistas y bajistas.';}
+              const elapsed=Math.max(0,Math.min(60,Math.floor((now-(Number(state.lastTick)||now))/10000)));
               Object.keys(pending).forEach(k=>{state.flows[k]=(Number(state.flows[k])||0)+Number(pending[k]||0)});
               if(elapsed>0){
                 let totalScore=0,strongest={asset:'coins',score:0,trend:'LATERAL'},totalVol=0;
                 Object.keys(CAPITAL_ASSETS).forEach(asset=>{
                   const cfg=CAPITAL_ASSETS[asset],flow=Number(state.flows[asset])||0,price=Number(state.prices[asset])||cfg.base,history=state.history[asset],event=capitalEventAt(now);
                   const ai=capitalAIAnalyze(asset,price,history,flow,event,now),volatility=Math.min(.012,Math.max(.0008,ai.volatility/100*.35+.001));
-                  const raw=ai.score*.0035+capitalNoise(capitalHash(asset+'-cycle-'+Math.floor(now/900000)))*volatility+event.impact*.18;
-                  const drift=Math.max(-.018,Math.min(.018,raw));
+                  const agentSeed=capitalHash('uno-ai-desk-'+asset+'-'+Math.floor(now/10000)),agentFlow=capitalNoise(agentSeed)*Math.max(150,price*.16),combinedFlow=flow+agentFlow;
+                  const agentPressure=Math.max(-1,Math.min(1,combinedFlow/Math.max(1000,price*2)));
+                  const raw=ai.score*.004+agentPressure*.003+capitalNoise(capitalHash(asset+'-cycle-'+Math.floor(now/10000)))*Math.max(.0025,volatility*2.2)+event.impact*.12;
+                  const drift=Math.max(-.025,Math.min(.025,raw));
                   const next=Math.max(.01,price*Math.pow(1+drift,elapsed));
-                  state.prices[asset]=next;state.changes[asset]=drift*100;state.volume[asset]=(Number(state.volume[asset])||0)+Math.abs(flow);
+                  state.prices[asset]=next;state.changes[asset]=drift*100;state.volume[asset]=(Number(state.volume[asset])||0)+Math.abs(combinedFlow);
                   state.flows[asset]=0;totalScore+=ai.score;totalVol+=ai.volatility;
                   if(Math.abs(ai.score)>Math.abs(strongest.score))strongest={asset,score:ai.score,trend:ai.trend};
                   state.indicators[asset]={momentum:ai.momentum,volatility:ai.volatility,trend:ai.trend,signal:ai.signal,confidence:ai.confidence,score:ai.score,reason:ai.reason,updatedAt:now};
@@ -7992,7 +7998,7 @@ document.querySelectorAll('[data-standalone-game]').forEach(b=>b.addEventListene
           if(eventDesc)eventDesc.textContent=ai.explanation||'UNO AI está evaluando el comportamiento de las monedas.';
           const list=document.getElementById('capitalAssetList'),table=document.getElementById('capitalMarketTable'),keys=Object.keys(CAPITAL_ASSETS);
           if(list)list.innerHTML=keys.map(id=>{const a=CAPITAL_ASSETS[id],now=capitalPrice(id),prev=capitalHistoricalPriceAt(id,Date.now()-86400000),pct=(now/Math.max(.01,prev)-1)*100,signal=ai.indicators?.[id]?.trend||'ANALIZANDO';return '<button class="capital-asset-row '+(capitalSelectedAsset===id?'selected':'')+'" data-capital-asset="'+id+'"><span class="min-w-0 text-left"><b class="block text-xs text-slate-100">'+a.name+'</b><small class="text-[9px] text-slate-500">'+a.ticker+' · '+signal+'</small></span><span class="text-right"><b class="block text-xs">'+now.toLocaleString('es-AR',{maximumFractionDigits:2})+'</b><small class="text-[10px] '+(pct>=0?'capital-up':'capital-down')+'">'+(pct>=0?'+':'')+pct.toFixed(2)+'%</small></span></button>'}).join('');
-          if(table)table.innerHTML='<table class="capital-table"><thead><tr><th>ACTIVO</th><th>ÍNDICE</th><th>TENDENCIA IA</th><th>SEÑAL</th></tr></thead><tbody>'+keys.map(id=>{const a=CAPITAL_ASSETS[id],v=capitalPrice(id),ind=ai.indicators?.[id]||{};return '<tr><td><b>'+a.name+'</b><div class="text-[9px] text-slate-500">'+a.ticker+'</div></td><td>'+v.toFixed(2)+'</td><td class="'+(ind.trend==='ALCISTA'?'capital-up':ind.trend==='BAJISTA'?'capital-down':'text-slate-400')+'">'+(ind.trend||'ANALIZANDO')+'</td><td>'+((ind.signal||'—')+' · '+(ind.confidence||50)+'%')+'</td></tr>'}).join('')+'</tbody></table>';
+          if(table)table.innerHTML='<table class="capital-table"><thead><tr><th>ACTIVO</th><th>ÍNDICE</th><th>TENDENCIA IA</th><th>SEÑAL</th><th>OPERAR</th></tr></thead><tbody>'+keys.map(id=>{const a=CAPITAL_ASSETS[id],v=capitalPrice(id),ind=ai.indicators?.[id]||{};return '<tr><td><b>'+a.name+'</b><div class="text-[9px] text-slate-500">'+a.ticker+'</div></td><td>'+v.toFixed(2)+'</td><td class="'+(ind.trend==='ALCISTA'?'capital-up':ind.trend==='BAJISTA'?'capital-down':'text-slate-400')+'">'+(ind.trend||'ANALIZANDO')+'</td><td>'+((ind.signal||'—')+' · '+(ind.confidence||50)+'%')+'</td><td><button type="button" data-capital-buy="'+id+'" class="rounded-lg border border-cyan-300/30 bg-cyan-400/10 px-3 py-2 text-[10px] font-black text-cyan-100">INVERTIR</button></td></tr>'}).join('')+'</tbody></table>';
           const idx=capitalPrice('coins'),old=capitalHistoricalPriceAt('coins',Date.now()-86400000),pct=(idx/Math.max(.01,old)-1)*100,top=document.getElementById('capitalIndexValue');
           if(top)top.textContent=idx.toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});
           const change=document.getElementById('capitalIndexChange');if(change){change.textContent=(pct>=0?'+':'')+pct.toFixed(2)+'%';change.className='text-sm font-black '+(pct>=0?'text-emerald-300':'text-rose-300')}
@@ -8003,17 +8009,18 @@ document.querySelectorAll('[data-standalone-game]').forEach(b=>b.addEventListene
           const explanation=document.getElementById('capitalAIExplanation');if(explanation)explanation.textContent=ai.explanation||'La IA está reuniendo datos de oferta y demanda.';
           const active=ai.indicators?.[capitalSelectedAsset]||{},signal=document.getElementById('capitalAISignal');if(signal)signal.textContent=(active.signal||'ANALIZANDO')+' · '+(active.confidence||50)+'% confianza';
           list?.querySelectorAll('[data-capital-asset]').forEach(b=>b.addEventListener('click',()=>{capitalSelectedAsset=b.dataset.capitalAsset;capitalRenderMarket();capitalRenderChart()}));
+          table?.querySelectorAll('[data-capital-buy]').forEach(b=>b.addEventListener('click',()=>capitalBuyAsset(b.dataset.capitalBuy)));
         }
         function capitalRenderContracts(){
           const rows=capitalContracts(),active=rows.filter(x=>x.status==='active'),box=document.getElementById('capitalActiveContracts');
           const count=document.getElementById('capitalActiveCount');if(count)count.textContent=active.length+' activos';
           if(box)box.innerHTML=active.length?active.map(c=>'<div class="rounded-xl border border-amber-300/15 bg-amber-300/5 p-3"><div class="flex flex-wrap items-center justify-between gap-2"><b class="text-xs">'+CAPITAL_ASSETS[c.asset].name+' · '+(c.direction==='up'?'↗ SUBE':'↘ BAJA')+'</b><span class="text-[10px] text-amber-200">Vence '+new Date(c.expiresAt).toLocaleString('es-AR')+'</span></div><div class="mt-1 text-[10px] text-slate-400">Garantía: '+capitalMoney(c.stake)+' '+CAPITAL_CURRENCY_NAMES[c.currency]+' · Entrada '+Number(c.entryPrice).toFixed(2)+'</div></div>').join(''):'<div class="rounded-xl border border-dashed border-white/10 p-5 text-center text-xs text-slate-500">No tenés contratos activos.</div>';
         }
+        function capitalContractValue(c,price=capitalPrice(c.asset)){const base=Math.max(.0001,Number(c.entryPrice)||price),move=(price-base)/base*(c.direction==='up'?1:-1),factor=Math.max(0,Math.min(1.7,1+move*12));return Math.floor(Number(c.stake)*factor)}
         function capitalSettleExpired(){
           const rows=capitalContracts(),now=Date.now(),wallet=capitalGetWallet();let changed=false,history=capitalHistory();
-          rows.forEach(c=>{if(c.status!=='active'||c.expiresAt>now)return;const exit=capitalPrice(c.asset,c.expiresAt),diff=exit-Number(c.entryPrice),won=c.direction==='up'?diff>0:diff<0;let payout=0;
-            if(won){payout=Math.floor(c.stake*1.7);wallet[c.currency]+=payout}
-            c.status=won?'won':'lost';c.exitPrice=exit;c.settledAt=now;c.payout=payout;c.profit=won?payout-c.stake:-c.stake;
+          rows.forEach(c=>{if(c.status!=='active'||c.expiresAt>now)return;const exit=capitalPrice(c.asset),payout=capitalContractValue(c,exit),won=payout>=c.stake;wallet[c.currency]+=payout;
+            c.status=won?'won':'lost';c.exitPrice=exit;c.settledAt=now;c.payout=payout;c.profit=payout-c.stake;
             history.unshift({id:c.id,asset:c.asset,currency:c.currency,stake:c.stake,direction:c.direction,status:c.status,payout,profit:c.profit,entryPrice:c.entryPrice,exitPrice:exit,createdAt:c.createdAt,settledAt:now});changed=true;
           });
           if(changed){Object.keys(wallet).forEach(k=>capitalSetWallet(k,wallet[k]));capitalSaveContracts(rows);capitalSaveHistory(history);const wins=Number(localStorage.getItem('uno_capital_wins')||0)+rows.filter(c=>c.status==='won'&&c.settledAt===now).length;localStorage.setItem('uno_capital_wins',String(wins));capitalGrantMilestoneRewards(wins);showToast('UNO CAPITAL: contratos vencidos liquidados.','success')}
@@ -8037,18 +8044,31 @@ document.querySelectorAll('[data-standalone-game]').forEach(b=>b.addEventListene
           capitalRenderAll();showToast('Contrato creado. ¡Que el mercado te acompañe!','success');
         }
         function capitalRenderPortfolio(){
-          const rows=capitalContracts(),active=rows.filter(x=>x.status==='active'),hist=capitalHistory(),wins=hist.filter(x=>x.status==='won').length,losses=hist.filter(x=>x.status==='lost').length;
+          const rows=capitalContracts(),active=rows.filter(x=>x.status==='active'),investments=capitalInvestments().filter(x=>x.status==='active'),hist=capitalHistory(),wins=hist.filter(x=>x.status==='won').length,losses=hist.filter(x=>x.status==='lost').length;
           const sum=active.reduce((n,x)=>n+x.stake,0),box=document.getElementById('capitalPortfolioSummary'),list=document.getElementById('capitalPortfolioRows');
           if(box)box.innerHTML='<div class="rounded-xl bg-white/5 p-3"><div class="capital-muted">CONTRATOS ABIERTOS</div><b class="mt-1 block text-xl">'+active.length+'</b></div><div class="rounded-xl bg-white/5 p-3"><div class="capital-muted">CAPITAL BLOQUEADO</div><b class="mt-1 block text-xl">'+capitalMoney(sum)+'</b></div><div class="rounded-xl bg-white/5 p-3"><div class="capital-muted">VICTORIAS / DERROTAS</div><b class="mt-1 block text-xl">'+wins+' / '+losses+'</b></div>';
-          if(list){list.innerHTML=active.length?active.map(c=>'<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/5 p-3"><div><b class="text-xs">'+CAPITAL_ASSETS[c.asset].name+'</b><div class="text-[10px] text-slate-400">'+(c.direction==='up'?'Posición alcista':'Posición bajista')+' · '+capitalMoney(c.stake)+' '+CAPITAL_CURRENCY_NAMES[c.currency]+'</div></div><div class="flex items-center gap-3"><div class="text-right text-[10px] text-amber-200">Vence '+new Date(c.expiresAt).toLocaleString('es-AR')+'</div><button type="button" data-capital-close="'+c.id+'" class="rounded-lg border border-amber-300/30 bg-amber-300/10 px-3 py-2 text-[10px] font-black text-amber-100">RETIRAR</button></div></div>').join(''):'<div class="rounded-xl border border-dashed border-white/10 p-5 text-center text-xs text-slate-500">Tu portafolio está vacío. Abrí un contrato para empezar.</div>';list.querySelectorAll('[data-capital-close]').forEach(b=>b.addEventListener('click',()=>capitalCloseContract(b.dataset.capitalClose)));}
+          if(list){const investmentHtml=investments.length?'<div class="mb-2 rounded-xl border border-cyan-300/20 bg-cyan-400/5 p-3"><b class="text-xs text-cyan-100">INVERSIONES EN ACTIVOS</b><div class="mt-2 space-y-2">'+investments.map(i=>{const price=capitalPrice(i.asset),value=Math.floor(i.amount*price/Math.max(.0001,i.buyPrice)),profit=value-i.amount,pct=(value/Math.max(1,i.amount)-1)*100;return '<div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-black/20 p-3"><div><b class="text-xs">'+CAPITAL_ASSETS[i.asset].name+'</b><div class="text-[10px] text-slate-400">Invertido: '+capitalMoney(i.amount)+' '+CAPITAL_CURRENCY_NAMES[i.currency]+' · Valor actual: '+capitalMoney(value)+'</div><div class="text-[10px] '+(profit>=0?'text-emerald-300':'text-rose-300')+'">'+(profit>=0?'+':'')+capitalMoney(profit)+' ('+(pct>=0?'+':'')+pct.toFixed(2)+'%)</div></div><button type="button" data-capital-sell="'+i.id+'" class="rounded-lg border border-cyan-300/30 bg-cyan-400/10 px-3 py-2 text-[10px] font-black text-cyan-100">VENDER / RETIRAR</button></div>'}).join('')+'</div></div>':'<div class="mb-2 rounded-xl border border-dashed border-cyan-300/20 p-4 text-center text-xs text-slate-500">Todavía no tenés inversiones. Elegí un activo en Mercado para comenzar.</div>';list.innerHTML=investmentHtml+(active.length?active.map(c=>'<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/5 p-3"><div><b class="text-xs">'+CAPITAL_ASSETS[c.asset].name+'</b><div class="text-[10px] text-slate-400">'+(c.direction==='up'?'Posición alcista':'Posición bajista')+' · '+capitalMoney(c.stake)+' '+CAPITAL_CURRENCY_NAMES[c.currency]+'</div></div><div class="flex items-center gap-3"><div class="text-right text-[10px] text-amber-200">Vence '+new Date(c.expiresAt).toLocaleString('es-AR')+'</div><button type="button" data-capital-close="'+c.id+'" class="rounded-lg border border-amber-300/30 bg-amber-300/10 px-3 py-2 text-[10px] font-black text-amber-100">RETIRAR</button></div></div>').join(''):'<div class="rounded-xl border border-dashed border-white/10 p-5 text-center text-xs text-slate-500">Tu portafolio está vacío. Abrí un contrato para empezar.</div>';list.querySelectorAll('[data-capital-close]').forEach(b=>b.addEventListener('click',()=>capitalCloseContract(b.dataset.capitalClose)));list.querySelectorAll('[data-capital-sell]').forEach(b=>b.addEventListener('click',()=>capitalSellInvestment(b.dataset.capitalSell)));}
+        }
+        function capitalBuyAsset(asset){
+          if(!CAPITAL_ASSETS[asset])return;const currency=document.getElementById('capitalInvestmentCurrency')?.value||'coins',amount=Math.floor(Number(document.getElementById('capitalInvestmentAmount')?.value)||0),wallet=capitalGetWallet();
+          if(amount<1||!CAPITAL_CURRENCY_NAMES[currency]){showToast('Ingresá un monto válido para invertir.','warn');return}
+          if(amount>wallet[currency]){showToast('Saldo insuficiente en '+CAPITAL_CURRENCY_NAMES[currency]+'.','warn');return}
+          const price=capitalPrice(asset);if(!confirm('CONFIRMAR INVERSIÓN\n\nActivo: '+CAPITAL_ASSETS[asset].name+'\nCapital: '+capitalMoney(amount)+' '+CAPITAL_CURRENCY_NAMES[currency]+'\nPrecio de entrada: '+price.toFixed(2)+'\n\nEl valor puede subir o bajar. Podés vender cuando quieras al precio vigente.'))return;
+          wallet[currency]-=amount;capitalSetWallet(currency,wallet[currency]);const rows=capitalInvestments();rows.unshift({id:'INV-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),asset,currency,amount,buyPrice:price,createdAt:Date.now(),status:'active'});capitalSaveInvestments(rows);capitalQueueFlow(asset,amount);capitalRenderAll();showToast('Inversión realizada. Tu capital ya participa del mercado.','success');
+        }
+        function capitalSellInvestment(id){
+          const rows=capitalInvestments(),i=rows.find(x=>x.id===id&&x.status==='active');if(!i){showToast('La inversión ya fue cerrada.','warn');return}
+          const price=capitalPrice(i.asset),gross=Math.max(0,Math.floor(i.amount*price/Math.max(.0001,i.buyPrice))),fee=Math.ceil(gross*.005),payout=Math.max(0,gross-fee),profit=payout-i.amount;
+          if(!confirm('VENDER / RETIRAR INVERSIÓN\n\nCapital inicial: '+capitalMoney(i.amount)+' '+CAPITAL_CURRENCY_NAMES[i.currency]+'\nValor de mercado: '+capitalMoney(gross)+'\nComisión (0,5%): '+capitalMoney(fee)+'\nVas a recibir: '+capitalMoney(payout)+' '+CAPITAL_CURRENCY_NAMES[i.currency]+'\nResultado: '+(profit>=0?'+':'')+capitalMoney(profit)+'\n\n¿Confirmás?'))return;
+          const wallet=capitalGetWallet();wallet[i.currency]+=payout;capitalSetWallet(i.currency,wallet[i.currency]);i.status='sold';i.sellPrice=price;i.soldAt=Date.now();i.payout=payout;i.profit=profit;capitalSaveInvestments(rows);capitalQueueFlow(i.asset,-gross);const history=capitalHistory();history.unshift({id:i.id,asset:i.asset,currency:i.currency,stake:i.amount,direction:'investment',status:'sold',payout,profit,entryPrice:i.buyPrice,exitPrice:price,createdAt:i.createdAt,settledAt:i.soldAt});capitalSaveHistory(history);capitalRenderAll();showToast('Retiro acreditado en tu billetera.','success');
         }
         function capitalCloseContract(id){
           const rows=capitalContracts(),c=rows.find(x=>x.id===id&&x.status==='active');if(!c){showToast('Esta posición ya no está activa.','warn');return}
-          const fee=Math.max(1,Math.ceil(c.stake*.02)),refund=Math.max(0,c.stake-fee);
-          if(!confirm('¿Retirar esta posición ahora? Recuperás '+capitalMoney(refund)+' '+CAPITAL_CURRENCY_NAMES[c.currency]+'. Comisión de cierre: '+capitalMoney(fee)+'.'))return;
+          const mark=capitalContractValue(c,capitalPrice(c.asset)),fee=Math.max(0,Math.ceil(mark*.005)),refund=Math.max(0,mark-fee),change=refund-c.stake;
+          if(!confirm('CANCELAR CONTRATO\n\nGarantía inicial: '+capitalMoney(c.stake)+' '+CAPITAL_CURRENCY_NAMES[c.currency]+'\nValor actual: '+capitalMoney(mark)+'\nComisión: '+capitalMoney(fee)+'\nRecibís ahora: '+capitalMoney(refund)+'\nResultado: '+(change>=0?'+':'')+capitalMoney(change)+'.\n\n¿Confirmás la cancelación?'))return;
           const wallet=capitalGetWallet();wallet[c.currency]+=refund;capitalSetWallet(c.currency,wallet[c.currency]);
-          c.status='closed';c.exitPrice=capitalPrice(c.asset);c.settledAt=Date.now();c.payout=refund;c.profit=-fee;
-          capitalSaveContracts(rows);const history=capitalHistory();history.unshift({id:c.id,asset:c.asset,currency:c.currency,stake:c.stake,direction:c.direction,status:'closed',payout:refund,profit:-fee,entryPrice:c.entryPrice,exitPrice:c.exitPrice,createdAt:c.createdAt,settledAt:c.settledAt});capitalSaveHistory(history);
+          c.status='closed';c.exitPrice=capitalPrice(c.asset);c.settledAt=Date.now();c.payout=refund;c.profit=change-fee;
+          capitalSaveContracts(rows);const history=capitalHistory();history.unshift({id:c.id,asset:c.asset,currency:c.currency,stake:c.stake,direction:c.direction,status:'closed',payout:refund,profit:c.profit,entryPrice:c.entryPrice,exitPrice:c.exitPrice,createdAt:c.createdAt,settledAt:c.settledAt});capitalSaveHistory(history);
           capitalRenderAll();showToast('Retiro completado. Se aplicó una comisión del 2%.','success');
         }
         function capitalRenderHistory(){
@@ -8070,7 +8090,7 @@ document.querySelectorAll('[data-standalone-game]').forEach(b=>b.addEventListene
           await capitalSyncGlobalMarket(true);
           capitalSettleExpired();capitalSwitchTab('market');capitalRenderAll();
           if(capitalTickTimer)clearInterval(capitalTickTimer);
-          capitalTickTimer=setInterval(async()=>{if(!document.getElementById('unoCapitalScreen')?.classList.contains('hidden')){await capitalSyncGlobalMarket();capitalSettleExpired();capitalRenderAll()}},15000);
+          capitalTickTimer=setInterval(async()=>{if(!document.getElementById('unoCapitalScreen')?.classList.contains('hidden')){await capitalSyncGlobalMarket();capitalSettleExpired();capitalRenderAll()}},10000);
         }
         function closeUnoCapital(){document.getElementById('unoCapitalScreen')?.classList.add('hidden');if(capitalTickTimer){clearInterval(capitalTickTimer);capitalTickTimer=null}}
         document.getElementById('btnOpenCapital')?.addEventListener('click',openUnoCapital);
