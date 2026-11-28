@@ -67,7 +67,7 @@ function renderJobs(){
 function renderBusiness(){
  const owned=worldState.ownedStore,companies=WORLD.companies;
  return '<section class="rounded-2xl border border-amber-300/20 bg-amber-950/20 p-4"><h3 class="font-black">Directorio de 30 empresas</h3><p class="mt-1 text-xs text-zinc-400">Tres regiones, empresas pequeñas, medianas y grandes, con valuaciones distintas. Son negocios NPC del mundo local.</p><div class="mt-3 grid gap-2 sm:grid-cols-2">'+companies.map(c=>'<article class="rounded-xl border border-white/10 bg-black/25 p-3"><div class="flex items-center justify-between gap-2"><b>'+esc(c.name)+'</b><span class="text-[10px] text-amber-200">'+esc(c.size)+'</span></div><div class="mt-1 text-[11px] text-zinc-400">'+esc(c.sector)+' · '+esc(c.region)+'</div><div class="mt-1 text-xs">Valor estimado: <b>'+money(c.valuationCents)+'</b></div><div class="text-[10px] text-zinc-500">Salario de referencia: '+money(c.monthlySalaryCents)+'/mes</div></article>').join("")+'</div></section>'+
- '<section class="mt-4 rounded-2xl border border-emerald-300/20 bg-emerald-950/20 p-4"><h3 class="font-black">Abrir tu propio comercio local</h3><p class="mt-1 text-xs text-zinc-400">Tu tienda se guarda solamente en este dispositivo. Clientes IA compran mientras estás fuera, hasta un máximo de ocho horas por período.</p>'+(owned?'<div class="mt-3 rounded-xl bg-black/30 p-3"><b>'+esc(owned.name)+'</b><div class="mt-1 text-xs text-zinc-400">'+esc(owned.product)+' · Precio '+money(owned.priceCents)+' · Clientes/hora '+owned.customersPerHour+'</div><div class="mt-1 text-xs">Ventas acumuladas: '+(owned.sales||0)+' · Ingresos: '+money(owned.revenueCents||0)+'</div><button data-ul-action="collect-store" class="mt-2 rounded-lg bg-emerald-300 px-3 py-2 text-xs font-black text-emerald-950">Procesar clientes pendientes</button></div>':'<div class="mt-3 grid gap-2 sm:grid-cols-2"><input id="ulStoreName" maxlength="32" placeholder="Nombre de tu comercio" class="rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm"><select id="ulStoreProduct" class="rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm"><option>Accesorios UNO</option><option>Comida y bebidas</option><option>Ropa y cosméticos</option><option>Cartas coleccionables</option><option>Servicios digitales</option></select><input id="ulStorePrice" type="number" min="1" value="150" placeholder="Precio UNO$" class="rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm"><button data-ul-action="create-store" class="rounded-lg bg-emerald-300 px-3 py-2 text-xs font-black text-emerald-950">Fundar comercio · UNO$ 500</button></div>')+'</section>';
+ '<section class="mt-4 rounded-2xl border border-emerald-300/20 bg-emerald-950/20 p-4"><h3 class="font-black">Abrir tu propio comercio local</h3><p class="mt-1 text-xs text-zinc-400">Tu tienda se guarda solamente en este dispositivo. Clientes IA compran mientras estás fuera, hasta un máximo de ocho horas por período.</p>'+(owned?'<div class="mt-3 rounded-xl bg-black/30 p-3"><b>'+esc(owned.name)+'</b><div class="mt-1 text-xs text-zinc-400">'+esc(owned.product)+' · '+(owned.businessType==="turbio"?"Negocio turbio":"Negocio legal")+' · Precio '+money(owned.priceCents)+' · Clientes/hora '+owned.customersPerHour+'</div><div class="mt-1 text-xs">Ventas acumuladas: '+(owned.sales||0)+' · Ingresos: '+money(owned.revenueCents||0)+'</div><button data-ul-action="collect-store" class="mt-2 rounded-lg bg-emerald-300 px-3 py-2 text-xs font-black text-emerald-950">Procesar clientes pendientes</button></div>':'<div class="mt-3 grid gap-2 sm:grid-cols-2"><input id="ulStoreName" maxlength="32" placeholder="Nombre de tu comercio" class="rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm"><select id="ulBusinessType" class="rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm"><option value="legal">Negocio legal</option><option value="turbio">Negocio turbio (más riesgo)</option></select><select id="ulStoreProduct" class="rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm"><option>Accesorios UNO</option><option>Comida y bebidas</option><option>Ropa y cosméticos</option><option>Cartas coleccionables</option><option>Servicios digitales</option></select><input id="ulStorePrice" type="number" min="1" value="150" placeholder="Precio UNO$" class="rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm"><button data-ul-action="create-store" class="rounded-lg bg-emerald-300 px-3 py-2 text-xs font-black text-emerald-950">Fundar comercio · UNO$ 500</button></div>')+'</section>';
 }
 function renderChat(){
  const lines=worldState.interviewLog||[];
@@ -130,7 +130,7 @@ function createStore(){
  const product=$("#ulStoreProduct")?.value||"Accesorios UNO",price=Math.round(Number($("#ulStorePrice")?.value||150)*100);
  if(!Number.isSafeInteger(price)||price<100||price>100000000)throw Error("Precio fuera del rango permitido.");
  economy.spend(50000,{method:resolvePaymentMethod(),idempotencyKey:"store-found:"+playerId,destination:"business_license",description:"Licencia de comercio "+name});
- worldState.ownedStore={name,product,priceCents:price,customersPerHour:2,sales:0,revenueCents:0,lastProcessedAt:Date.now(),paymentMethod:selectedPay};saveWorld(worldState);toast("¡Tu comercio local ya abrió!");render();
+ const businessType=$("#ulBusinessType")?.value==="turbio"?"turbio":"legal";worldState.ownedStore={name,product,priceCents:price,businessType,customersPerHour:businessType==="turbio"?4:2,sales:0,revenueCents:0,lastProcessedAt:Date.now(),paymentMethod:selectedPay};saveWorld(worldState);toast("¡Tu comercio local ya abrió!");render();
 }
 function processOfflineStore(){
  const store=worldState.ownedStore;if(!store)return;
@@ -138,14 +138,35 @@ function processOfflineStore(){
  if(elapsed<60000)return;
  const hours=elapsed/3600000,customers=Math.min(80,Math.floor(hours*store.customersPerHour));
  if(customers<=0){store.lastProcessedAt=now;saveWorld(worldState);return;}
- let total=0;
+ let total=0,processed=0;
  for(let i=0;i<customers;i++){
-  const hourBucket=Math.floor(last/3600000)+i;
-  const sale=Math.max(1,Math.floor(store.priceCents*(0.85+((hourBucket+playerId.length)%31)/100)));
-  try{const payoutMethod=store.paymentMethod==="card"?"bank":(store.paymentMethod||"cash");if(store.paymentMethod==="card"&&!economy.snapshot().cards.some(c=>c.status==="active"))throw Error("No hay tarjeta activa para cobrar ventas.");economy.receive(sale,{method:payoutMethod,idempotencyKey:"store-sale:"+playerId+":"+store.name+":"+hourBucket,type:"store_sale",source:"npc_customer",description:"Venta a cliente IA · "+store.name,metadata:{store:store.name,customer:"npc"}});total+=sale;}catch(e){console.warn("UNO LIFE venta pendiente:",e);break;}
+  const saleIndex=String(last)+":"+i;
+  const sale=Math.max(1,Math.floor(store.priceCents*(0.85+(((Math.floor(last/60000)+i+playerId.length)%31)/100))));
+  try{const payoutMethod=store.paymentMethod==="card"?"bank":(store.paymentMethod||"cash");if(store.paymentMethod==="card"&&!economy.snapshot().cards.some(c=>c.status==="active"))throw Error("No hay tarjeta activa para cobrar ventas.");const result=economy.receive(sale,{method:payoutMethod,idempotencyKey:"store-sale:"+playerId+":"+store.name+":"+saleIndex,type:"store_sale",source:"npc_customer",description:"Venta a cliente IA · "+store.name,metadata:{store:store.name,customer:"npc"}});if(!result.duplicate){total+=sale;processed++;}}catch(e){console.warn("UNO LIFE venta pendiente:",e);break;}
  }
- store.sales=(store.sales||0)+customers;store.revenueCents=(store.revenueCents||0)+total;store.lastProcessedAt=now;saveWorld(worldState);
+ store.sales=(store.sales||0)+processed;store.revenueCents=(store.revenueCents||0)+total;if(processed===customers)store.lastProcessedAt=now;saveWorld(worldState);
  if(["bank","card"].includes(store.paymentMethod||"cash"))checkPolice(total,"bank","npc_store_sales");
+}
+function regularizeFunds(){
+ const b=economy.getBalance();if(!b.selectedBankId)throw Error("Necesitás una cuenta bancaria para esta operación.");
+ const amount=Number(prompt("¿Cuánto efectivo querés ingresar en la operación ficticia? Efectivo disponible: "+money(b.cashCents)));
+ if(!Number.isFinite(amount)||amount<=0)return;
+ const cents=Math.round(amount*100);if(cents>b.cashCents)throw Error("No tenés tanto efectivo.");
+ if(cents<10000)throw Error("La operación mínima es UNO$ 100.");
+ const fee=Math.floor(cents*.25),net=cents-fee,key="regularize:"+playerId+":"+Date.now();
+ const success=((Date.now()+playerId.length*31+(worldState.heat||0))%100)>=30;
+ if(!success){
+  economy.spend(Math.floor(cents*.5),{method:"cash",idempotencyKey:key+":penalty",destination:"game_regulatory_penalty",description:"Penalidad de operación turbia ficticia"});
+  worldState.heat=(worldState.heat||0)+25;worldState.interviewLog.push({from:"Contacto",text:"La operación falló. Perdiste parte del efectivo y aumentó la sospecha."});
+  policeCase={amountCents:cents,source:"failed_regularization",createdAt:Date.now()};
+ }else{
+  economy.spend(fee,{method:"cash",idempotencyKey:key+":fee",destination:"game_service_fee",description:"Comisión de operación ficticia"});
+  economy.deposit(net,key+":deposit");
+  worldState.heat=Math.max(0,(worldState.heat||0)-5);
+  worldState.interviewLog.push({from:"Contacto",text:"La operación ficticia se completó con una comisión del 25%. El ingreso bancario puede generar una verificación."});
+  checkPolice(net,"bank","fictional_regularization");
+ }
+ saveWorld(worldState);open(policeCase?"chat":"business");
 }
 function policeReply(kind,freeText){
  if(!policeCase)return;
@@ -176,6 +197,7 @@ function doAction(action,el){
  if(action==="accept-under")return acceptUnder();
  if(action==="create-store")return createStore();
  if(action==="collect-store"){processOfflineStore();toast("Clientes IA procesados.");render();return;}
+ if(action==="regularize")return regularizeFunds();
  if(action==="police-send")return policeReply(null,$("#ulPoliceText")?.value||"");
 }
 document.addEventListener("click",e=>{
