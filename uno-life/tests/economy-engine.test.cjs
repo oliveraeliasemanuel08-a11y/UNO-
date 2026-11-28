@@ -120,4 +120,4 @@ test("tiendas desconectadas tienen un límite de tiempo calculable", () => {
   assert.equal(a.capOfflineElapsed(1000, 900), 0);
 });
 
-process.stdout.write("\n" + passed + "/10 pruebas superadas.\n");
+process.stdout.write("\n" + passed + "/12 pruebas superadas.\n");
