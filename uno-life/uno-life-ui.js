@@ -28,7 +28,7 @@ const cards=[
 {id:"credit-black",name:"Crédito Black",kind:"credit",tier:"black",price:6000,cashbackBps:300,requiredScore:800,incomeMultiplier:5,description:"Límite 5× y beneficios exclusivos."}
 ];
 const legalJobs=WORLD.legalJobs, underJobs=WORLD.undergroundJobs;
-function ensureState(){worldState=readWorld();worldState.job=worldState.job||null;worldState.ownedStore=worldState.ownedStore||null;worldState.lastOfferCheck=worldState.lastOfferCheck||0;worldState.offer=worldState.offer||null;worldState.interviewLog=worldState.interviewLog||[];worldState.policeDismissed=worldState.policeDismissed||[];saveWorld(worldState);}
+function ensureState(){worldState=readWorld();worldState.job=worldState.job||null;worldState.ownedStore=worldState.ownedStore||null;worldState.lastOfferCheck=worldState.lastOfferCheck||0;worldState.offer=worldState.offer||null;worldState.interviewLog=worldState.interviewLog||[];worldState.policeDismissed=worldState.policeDismissed||[];policeCase=worldState.policeCase||policeCase;saveWorld(worldState);}
 function toast(msg){if(typeof window.showToast==="function")window.showToast(msg,"success");else console.info("UNO LIFE:",msg);}
 function failToast(e){toast(e?.message||"No se pudo completar la operación.");}
 function getBankName(id){return economy.getBanks().commercial.find(b=>b.id===id)?.name||"Sin banco";}
@@ -82,7 +82,7 @@ function close(){$("#unoLifeModal")?.classList.add("hidden");updateStoreWidget()
 function parseAmount(){const n=Number($("#ulAmount")?.value);if(!Number.isFinite(n)||n<=0)throw Error("Ingresá un importe válido.");return Math.round(n*100);}
 function checkPolice(amount,method,source){
  if(method!=="bank"||amount<2000000)return;
- policeCase={amountCents:amount,source,createdAt:Date.now()};
+ policeCase={amountCents:amount,source,createdAt:Date.now()};worldState.policeCase=policeCase;saveWorld(worldState);
  activeTab="chat";worldState.interviewLog.push({from:"Agente Valeria",text:"Detectamos un ingreso de "+money(amount)+". Necesitamos conocer su origen."});saveWorld(worldState);open("chat");
 }
 function hire(jobId){
@@ -158,7 +158,7 @@ function regularizeFunds(){
  if(!success){
   economy.spend(Math.floor(cents*.5),{method:"cash",idempotencyKey:key+":penalty",destination:"game_regulatory_penalty",description:"Penalidad de operación turbia ficticia"});
   worldState.heat=(worldState.heat||0)+25;worldState.interviewLog.push({from:"Contacto",text:"La operación falló. Perdiste parte del efectivo y aumentó la sospecha."});
-  policeCase={amountCents:cents,source:"failed_regularization",createdAt:Date.now()};
+  policeCase={amountCents:cents,source:"failed_regularization",createdAt:Date.now()};worldState.policeCase=policeCase;
  }else{
   economy.spend(fee,{method:"cash",idempotencyKey:key+":fee",destination:"game_service_fee",description:"Comisión de operación ficticia"});
   economy.deposit(net,key+":deposit");
@@ -183,7 +183,7 @@ function policeReply(kind,freeText){
  }else{reply="No pudiste justificar el origen. El caso sigue abierto y tu reputación financiera baja.";worldState.heat=(worldState.heat||0)+15;}
  worldState.interviewLog.push({from:"Vos",text:freeText||({job:"Proviene de mi trabajo.",business:"Proviene de mi negocio.",contract:"Es de un contrato o venta.",unknown:"No puedo justificarlo."}[kind]||"")});
  worldState.interviewLog.push({from:"Agente Valeria",text:reply});
- if(resolved){policeCase=null;worldState.heat=Math.max(0,(worldState.heat||0)-10);}
+ if(resolved){policeCase=null;worldState.policeCase=null;worldState.heat=Math.max(0,(worldState.heat||0)-10);}
  saveWorld(worldState);render();
 }
 function doAction(action,el){
