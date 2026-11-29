@@ -99,3 +99,5 @@ function init(){
  window.UNO_LIFE_V2={renderCapital,renderTasks,askNpc};
 }
 })();
+/* Cargador de la economía unificada; index.html incluye este módulo. */
+(function(){var s=document.createElement('script');s.src='uno-life/uno-finance-overhaul.js';s.defer=true;document.head.appendChild(s)})();
