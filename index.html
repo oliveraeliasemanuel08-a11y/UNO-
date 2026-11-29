@@ -8293,7 +8293,7 @@ document.getElementById('btnStoreBackMenu')?.addEventListener('click',()=>{docum
         function capitalJobCard(){let n=localStorage.getItem('uno_capital_job_card_v1');if(!n){n='UNO-'+Array.from({length:3},()=>String(Math.floor(1000+Math.random()*9000))).join('-');localStorage.setItem('uno_capital_job_card_v1',n)}return n}
 
         const CAPITAL_CARDS_KEY='uno_capital_virtual_cards_v2';
-        function capitalCardsRead(){const a=capitalRead(CAPITAL_CARDS_KEY,[]);return Array.isArray(a)?a:[]}
+        function capitalCardsRead(){const raw=capitalRead(CAPITAL_CARDS_KEY,[]),a=Array.isArray(raw)?raw:[],cards=a.filter(c=>c&&c.id!=='uno-debit-default');if(cards.length!==a.length)localStorage.setItem(CAPITAL_CARDS_KEY,JSON.stringify(cards));return cards}
         function capitalCardDigits(){let s='';for(let i=0;i<16;i++)s+=Math.floor(Math.random()*10);return s.match(/.{1,4}/g).join(' ')}
         function capitalCardEnsure(){let cards=capitalCardsRead();const b=capitalBankEnsure();let migrated=false;cards.forEach(c=>{if(c.type==='debit'&&c.balance==null){c.balance=0;migrated=true}});if(Number(b.cardBalance)>0){const target=cards.find(c=>c.type==='debit'&&c.active!==false);if(target){target.balance=(Number(target.balance)||0)+Number(b.cardBalance);b.cardBalance=0;capitalSaveBank(b);migrated=true}}if(migrated)localStorage.setItem(CAPITAL_CARDS_KEY,JSON.stringify(cards));return cards}
         function capitalCardSvg(card){
@@ -8765,7 +8765,7 @@ window.unoBankFmt=window.unoBankFmt||window.capitalMoney;window.UNO_ILLEGAL_CHAT
   window.capitalSaveBank(b);return next-old;
  };
  if(typeof window.capitalCardsEnsure!=="function")window.capitalCardsEnsure=function(){
-  const k="uno_capital_virtual_cards_v2";let a=safeRead(k,[]);if(!Array.isArray(a))a=[];
+  const k="uno_capital_virtual_cards_v2";let a=safeRead(k,[]);if(!Array.isArray(a))a=[];a=a.filter(c=>c&&c.id!=="uno-debit-default");
   
   safeWrite(k,a);return a;
  };
