@@ -8371,7 +8371,7 @@ document.getElementById('btnStoreBackMenu')?.addEventListener('click',()=>{docum
         }
 
         const UNO_BANK_LOANS_KEY='uno_bank_loans_v1',UNO_ILLEGAL_CHAT_KEY='uno_illegal_chat_v1';
-        const unoBankFmt=n=>'
+        const unoBankFmt=n=>capitalMoney(n);
         async function openUnoCapital(){
           document.getElementById('unoCapitalScreen')?.classList.remove('hidden');
           if(typeof initFirebase==='function')await initFirebase().catch(()=>false);
