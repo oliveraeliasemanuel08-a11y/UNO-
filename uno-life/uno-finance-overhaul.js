@@ -7,6 +7,12 @@
   const money=n=>"$"+Math.floor(Number(n)||0).toLocaleString("es-AR");
   const toast=(m,t)=>{try{window.showToast?.(m,t||"info")}catch(_){}};
   function apply(){
+    // Ajuste moderado y de una sola aplicación por carga: precios de tiendas +15%.
+    if(!window.__unoRetailPriceBumpV1){
+      window.__unoRetailPriceBumpV1=true;
+      const raise=items=>{if(Array.isArray(items))items.forEach(x=>{if(x&&Number.isFinite(Number(x.price)))x.price=Math.round(Number(x.price)*1.15);if(x&&Number.isFinite(Number(x.cost)))x.cost=Math.round(Number(x.cost)*1.15);});else if(items&&typeof items==="object")Object.values(items).forEach(x=>{if(x&&Number.isFinite(Number(x.price)))x.price=Math.round(Number(x.price)*1.15);if(x&&Number.isFinite(Number(x.cost)))x.cost=Math.round(Number(x.cost)*1.15);});};
+      try{if(typeof CLUB_STORE_ITEMS!=="undefined")raise(CLUB_STORE_ITEMS);if(typeof UNO_CASH_COSMETICS!=="undefined")raise(UNO_CASH_COSMETICS);if(typeof TCG_COSMETICS!=="undefined")raise(TCG_COSMETICS);if(typeof CAPITAL_BUSINESS_TYPES!=="undefined")raise(CAPITAL_BUSINESS_TYPES);}catch(e){console.warn("UNO precios moderados:",e)}
+    }
     // Sueldos mínimos: empleos del mundo financiero y trabajos generales.
     try{
       if(typeof CAPITAL_JOBS!=='undefined')Object.values(CAPITAL_JOBS).forEach(j=>{j.base=Math.max(500000,Number(j.base)||0);j.diamonds=0});
