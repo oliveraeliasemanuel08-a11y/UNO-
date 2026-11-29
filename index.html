@@ -8587,7 +8587,7 @@ window.capitalBankEnsure=capitalBankEnsure;window.capitalCardCreate=capitalCardC
         function openUnoBank(){const screen=document.getElementById('unoBankStandalone'),notify=window.showToast||((m)=>console.warn('UNO Banco:',m));if(!screen){notify('No se encontró la pantalla de UNO Banco.','danger');return}screen.classList.remove('hidden');screen.setAttribute('aria-hidden','false');try{(window.capitalBankEnsure||capitalBankEnsure)();(window.unoBankRenderStandalone||unoBankRenderStandalone)();(window.capitalRenderEconomy||capitalRenderEconomy)()}catch(error){console.error('UNO Banco: error al abrir',error);notify('No se pudo cargar UNO Banco: '+(error?.message||'error desconocido'),'danger')}}
         const unoBankButton=document.getElementById('btnOpenUnoBank');
         if(unoBankButton) unoBankButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();openUnoBank()});
-window.unoBankFmt=window.unoBankFmt||((n)=>'</script>
+window.unoBankFmt=window.unoBankFmt||window.capitalMoney;window.UNO_ILLEGAL_CHAT_KEY=UNO_ILLEGAL_CHAT_KEY;window.unoIllegalSend=unoIllegalSend;window.unoBankRenderStandalone=unoBankRenderStandalone;</script></script>
     <div id="unoTcgModal" class="hidden fixed inset-0 z-[120] bg-black/90 backdrop-blur-sm overflow-y-auto p-3 sm:p-6">
       <div class="max-w-5xl mx-auto rounded-3xl border border-fuchsia-400/30 bg-gradient-to-br from-zinc-900 via-slate-950 to-fuchsia-950/30 shadow-2xl">
         <div class="flex items-center justify-between gap-3 p-5 border-b border-white/10">
