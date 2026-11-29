@@ -4150,7 +4150,12 @@ body.performance-low .uno-card-art .evo-particle{display:none}
                 showToast(`¡Te uniste a la sala ${code}!`, "success");
                 renderCurrentView();
             } catch (err) {
-                console.error(err);
+                console.error("Error al unirse a la sala:", {
+                    code: err?.code || null,
+                    message: err?.message || String(err),
+                    roomCode: code,
+                    appId
+                });
                 if (err.message === "NOT_FOUND") {
                     showToast("No existe ninguna sala con ese código.", "danger");
                 } else if (err.message === "ALREADY_STARTED") {
@@ -4159,8 +4164,12 @@ body.performance-low .uno-card-art .evo-particle{display:none}
                     showToast("La sala está completa.", "danger");
                 } else if (err.message === "ARCADE_ROOM") {
                     showToast("Ese código es de UNO HOLD'EM POKER 3D, BATALLA o ROBADO. Entrá desde 🎮 Modos.", "warn");
+                } else if (err?.code === "permission-denied") {
+                    showToast("Firebase bloqueó la entrada. Hay que publicar las reglas corregidas de Firestore.", "danger");
+                } else if (err?.code === "unavailable" || err?.code === "deadline-exceeded") {
+                    showToast("No se pudo conectar con Firebase. Revisá tu conexión e intentá otra vez.", "danger");
                 } else {
-                    showToast("No se pudo entrar a la sala. Verifica el código.", "danger");
+                    showToast("No se pudo entrar a la sala. Revisá el código y la conexión.", "danger");
                 }
             }
         }
