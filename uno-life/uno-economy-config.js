@@ -5,7 +5,7 @@
   "use strict";
   const config = Object.freeze({
     schemaVersion: 1,
-    currency: "UNO$",
+    currency: "ARS",
     minorUnit: 100,
     initialCashCents: 0,
     initialBankCents: 0,
