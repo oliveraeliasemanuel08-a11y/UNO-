@@ -184,7 +184,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly([
           'version', 'prices', 'changes', 'flows', 'volume', 'history',
           'indicators', 'lastTick', 'lastHistoryAt', 'headline',
-          'explanation', 'sentiment', 'mood', 'averageVolatility'
+          'explanation', 'sentiment', 'mood', 'averageVolatility', 'cycle'
         ]);
       allow delete: if false;
     }
