@@ -8328,11 +8328,9 @@ document.getElementById('btnStoreBackMenu')?.addEventListener('click',()=>{docum
         }
         function capitalCardCharge(amount,shop){
           const cards=capitalCardEnsure().filter(x=>x.active!==false);if(!cards.length){showToast('No tenés tarjetas activas.','warn');return false}
-          const options=cards.map((x,i)=>(i+1)+' = '+x.bank+' '+(x.clandestine?'SOMBRA SIN LÍMITE':x.type.toUpperCase()+' '+x.tier.toUpperCase())+' · **** '+x.number.slice(-4)).join('\\n');
-          const pick=prompt('Elegí tu tarjeta para pagar '+capitalMoney(amount)+' Efectivo en '+shop+':\\n'+options+'\\n\\n0 = Cancelar');if(pick===null||pick==='0')return false;
-          const card=cards[Number(pick)-1];if(!card){showToast('Tarjeta no válida.','warn');return false}
-          const typed=prompt('Confirmá la compra escribiendo el número completo de tu tarjeta virtual:\\n'+card.bank+' · '+card.type.toUpperCase());if(typed===null)return false;
-          if(String(typed).replace(/\\s/g,'')!==String(card.number).replace(/\\s/g,'')){showToast('Número de tarjeta incorrecto. Compra rechazada.','danger');return false}
+          let card=null;const selected=window.__unoSelectedCardId;window.__unoSelectedCardId=null;
+          if(selected)card=cards.find(x=>x.id===selected);
+          if(!card){const options=cards.map((x,i)=>(i+1)+' = '+x.bank+' '+(x.clandestine?'SOMBRA SIN LÍMITE':x.type.toUpperCase()+' '+x.tier.toUpperCase())+' · **** '+x.number.slice(-4)).join('\\n');const pick=prompt('Elegí tu tarjeta para pagar '+capitalMoney(amount)+' Efectivo en '+shop+':\\n'+options+'\\n\\n0 = Cancelar');if(pick===null||pick==='0')return false;card=cards[Number(pick)-1];if(!card){showToast('Tarjeta no válida.','warn');return false}}
           if(card.clandestine||card.type==='clandestine'){
             const b=capitalBankEnsure();b.shadowCardUses=Math.max(0,Number(b.shadowCardUses)||0)+1;b.shadowSuspicion=Math.min(100,(Number(b.shadowSuspicion)||0)+12);
             b.policeCases=Array.isArray(b.policeCases)?b.policeCases:[];b.policeCases.unshift({id:'SOMBRA-'+Date.now().toString(36).toUpperCase(),amount,source:'shadow-card',at:Date.now(),status:'alerta por tarjeta clandestina',suspicion:b.shadowSuspicion});b.policeCases=b.policeCases.slice(0,30);capitalSaveBank(b);capitalBankLog('shadow-card',amount,'Uso de tarjeta Banco Sombra · sospecha '+b.shadowSuspicion+'/100');showToast('🚔 Banco Sombra: la Policía detectó el uso de la tarjeta. Sospecha +12.','danger');
