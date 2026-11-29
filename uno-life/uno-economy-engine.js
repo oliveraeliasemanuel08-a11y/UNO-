@@ -1,5 +1,5 @@
 /* UNO! CLUB — UNO LIFE / motor económico local FASE 0
- * Motor aislado: no modifica partidas, ranking, UNOcoins ni inventario.
+ * Motor aislado: gestiona únicamente efectivo, banco, tarjetas y préstamos de UNO LIFE.
  * No usa Firebase. Los datos viven en el almacenamiento local del dispositivo.
  */
 (function (root, build) {
