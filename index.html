@@ -8735,5 +8735,57 @@ window.unoBankFmt=unoBankFmt;window.UNO_ILLEGAL_CHAT_KEY=UNO_ILLEGAL_CHAT_KEY;wi
   }catch(e){console.warn('Cash migration v4:',e)}
 })();
 </script>
+
+<script id="uno-economy-compatibility-bridge">
+(function(){
+ "use strict";
+ const safeRead=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||"");return v==null?d:v}catch(_){return d}};
+ const safeWrite=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+ const money=n=>"$"+Math.floor(Number(n)||0).toLocaleString("es-AR");
+ if(typeof window.showToast!=="function")window.showToast=(m)=>console.info("UNO! CLUB:",m);
+ if(typeof window.capitalBankEnsure!=="function")window.capitalBankEnsure=function(){
+  const k="uno_capital_bank_v1",b=safeRead(k,{balance:0,cardBalance:0,account:"",lastInterest:Date.now(),depositSuspicionCents:0,depositSuspicionStage:0,policeCases:[]});
+  if(!b.account)b.account="UNO-"+Math.random().toString(36).slice(2,10).toUpperCase();
+  b.balance=Math.max(0,Number(b.balance)||0);b.cardBalance=Math.max(0,Number(b.cardBalance)||0);b.depositSuspicionCents=Math.max(0,Number(b.depositSuspicionCents)||0);b.depositSuspicionStage=Math.max(0,Number(b.depositSuspicionStage)||0);b.policeCases=Array.isArray(b.policeCases)?b.policeCases:[];
+  safeWrite(k,b);return b;
+ };
+ if(typeof window.capitalSaveBank!=="function")window.capitalSaveBank=b=>safeWrite("uno_capital_bank_v1",b);
+ if(typeof window.capitalBankLog!=="function")window.capitalBankLog=(type,amount,note)=>{const a=safeRead("uno_capital_bank_history",[]);a.unshift({type,amount,note,at:Date.now()});safeWrite("uno_capital_bank_history",a.slice(0,40));};
+ if(typeof window.capitalPoliceAuditDeposit!=="function")window.capitalPoliceAuditDeposit=function(amount,source,b){
+  b=b||window.capitalBankEnsure();amount=Math.max(0,Math.floor(Number(amount)||0));if(!amount)return 0;
+  b.depositSuspicionCents=(Number(b.depositSuspicionCents)||0)+amount;b.policeCases=Array.isArray(b.policeCases)?b.policeCases:[];
+  const old=Math.min(10,Math.floor(Number(b.depositSuspicionStage)||0)),next=Math.min(10,Math.floor(b.depositSuspicionCents/100000));
+  for(let n=old+1;n<=next;n++)b.policeCases.unshift({id:"POL-"+Date.now().toString(36)+"-"+n,amount,threshold:n*100000,totalDeposited:b.depositSuspicionCents,source,at:Date.now(),status:n===10?"investigacion formal":"alerta preventiva",stage:n});
+  if(next>old){b.depositSuspicionStage=next;window.capitalBankLog("police",0,"Alerta policial "+next+"/10 · depósitos acumulados "+money(b.depositSuspicionCents));window.showToast(next===10?"La Policía abrió una investigación formal al superar UNO$ 1.000.000.":"Alerta preventiva: depósitos acumulados "+money(b.depositSuspicionCents)+".");}
+  window.capitalSaveBank(b);return next-old;
+ };
+ if(typeof window.capitalCardsEnsure!=="function")window.capitalCardsEnsure=function(){
+  const k="uno_capital_virtual_cards_v2";let a=safeRead(k,[]);if(!Array.isArray(a))a=[];
+  if(!a.length)a=[{id:"uno-debit-default",bank:"UNO BANK",brand:"VISA",type:"debit",tier:"classic",number:"4000 0000 0000 0001",holder:"TITULAR UNO CLUB",expiry:"12/30",created:Date.now(),active:true}];
+  safeWrite(k,a);return a;
+ };
+ if(typeof window.capitalCardCreate!=="function")window.capitalCardCreate=function(){
+  document.getElementById("unoCardChooser")?.remove();
+  const wrap=document.createElement("div");wrap.id="unoCardChooser";wrap.className="fixed inset-0 z-[10080] grid place-items-center bg-black/85 p-3";
+  wrap.innerHTML='<section class="w-full max-w-lg rounded-3xl border border-cyan-200/20 bg-slate-950 p-4 text-white"><h3 class="text-xl font-black">Diseñá tu nueva tarjeta</h3><p class="mt-1 text-xs text-slate-400">Elegí banco, categoría y límite.</p><label class="mt-3 block text-xs">Banco<select id="ucb" class="mt-1 w-full rounded-xl bg-slate-800 p-3"><option>UNO BANK</option><option>EYN BANK</option><option>NEBULA BANK</option><option>BANCO SOMBRA</option></select></label><label class="mt-3 block text-xs">Categoría<select id="uct" class="mt-1 w-full rounded-xl bg-slate-800 p-3"><option value="classic">Clásica · $250.000</option><option value="gold">Gold · $1.000.000</option><option value="platinum">Platinum · $3.000.000</option><option value="black">Black · $10.000.000</option><option value="nebula">Nebula · $5.000.000</option></select></label><label class="mt-3 block text-xs">Tipo<select id="ucy" class="mt-1 w-full rounded-xl bg-slate-800 p-3"><option value="debit">Débito</option><option value="credit">Crédito</option></select></label><div id="ucpreview" class="mt-4 rounded-2xl border border-white/10 bg-gradient-to-br from-slate-700 to-slate-950 p-5"><b>UNO! CLUB</b><div class="mt-8 text-xl font-black">NUEVA TARJETA</div><div class="mt-4 text-xs">•••• •••• •••• 2048</div></div><div class="mt-4 flex gap-2"><button id="uccancel" class="flex-1 rounded-xl bg-white/10 p-3">Cancelar</button><button id="ucsave" class="flex-1 rounded-xl bg-cyan-300 p-3 font-black text-slate-950">Emitir tarjeta</button></div></section>';
+  document.body.appendChild(wrap);const refresh=()=>{const shadow=wrap.querySelector("#ucb").value==="BANCO SOMBRA";wrap.querySelector("#uct").disabled=shadow;wrap.querySelector("#ucy").disabled=shadow;if(shadow){wrap.querySelector("#uct").value="shadow";wrap.querySelector("#ucpreview").className="mt-4 rounded-2xl border border-rose-300/40 bg-gradient-to-br from-purple-950 to-black p-5";wrap.querySelector("#ucpreview").innerHTML='<b>☾ BANCO SOMBRA</b><div class="mt-8 text-xl font-black">UMBRA · SIN LÍMITE</div><div class="mt-4 text-xs">•••• •••• •••• 2048 · ALTA SOSPECHA</div>';}else{wrap.querySelector("#ucpreview").className="mt-4 rounded-2xl border border-cyan-300/30 bg-gradient-to-br from-cyan-800 to-slate-950 p-5";wrap.querySelector("#ucpreview").innerHTML='<b>'+wrap.querySelector("#ucb").value+'</b><div class="mt-8 text-xl font-black">'+wrap.querySelector("#uct").selectedOptions[0].text.split(" · ")[0].toUpperCase()+'</div><div class="mt-4 text-xs">•••• •••• •••• 2048</div>';}};wrap.querySelectorAll("#ucb,#uct,#ucy").forEach(x=>x.addEventListener("change",refresh));refresh();
+  wrap.querySelector("#uccancel").onclick=()=>wrap.remove();wrap.querySelector("#ucsave").onclick=()=>{const bank=wrap.querySelector("#ucb").value,shadow=bank==="BANCO SOMBRA",tier=shadow?"shadow":wrap.querySelector("#uct").value,type=shadow?"clandestine":wrap.querySelector("#ucy").value,cards=window.capitalCardsEnsure();if(cards.length>=6){window.showToast("Podés tener hasta seis tarjetas.");return}if(shadow&&cards.some(c=>c.clandestine)){window.showToast("Banco Sombra solo emite una tarjeta única.");return}const limits={classic:250000,gold:1000000,platinum:3000000,black:10000000,nebula:5000000};cards.push({id:"vc-"+Date.now().toString(36),bank,brand:shadow?"UMBRA":tier==="nebula"?"NEBULA":"VISA",type,tier,number:Array.from({length:16},()=>Math.floor(Math.random()*10)).join("").match(/.{1,4}/g).join(" "),holder:"TITULAR UNO CLUB",expiry:"12/31",created:Date.now(),active:true,clandestine:shadow,limit:shadow?null:(type==="credit"?limits[tier]||250000:0),used:0});safeWrite("uno_capital_virtual_cards_v2",cards);if(shadow){const b=window.capitalBankEnsure();b.shadowSuspicion=b.shadowSuspicion||0;window.capitalSaveBank(b);}wrap.remove();window.capitalRenderEconomy?.();document.getElementById("capitalCardsList")?.scrollIntoView({behavior:"smooth",block:"center"});window.showToast("Tarjeta emitida correctamente.");};
+ };
+ if(typeof window.capitalCardCharge!=="function")window.capitalCardCharge=function(amount,shop){
+  const cards=window.capitalCardsEnsure().filter(c=>c.active!==false);if(!cards.length)return false;const card=cards.find(c=>c.id===window.__unoSelectedCardId)||cards[0];window.__unoSelectedCardId=null;
+  if(card.clandestine||card.type==="clandestine"){const b=window.capitalBankEnsure();b.shadowSuspicion=Math.min(100,(Number(b.shadowSuspicion)||0)+12);b.shadowCardUses=(Number(b.shadowCardUses)||0)+1;b.policeCases.unshift({id:"SOMBRA-"+Date.now(),amount,source:"shadow-card",at:Date.now(),status:"alerta por tarjeta clandestina",suspicion:b.shadowSuspicion});window.capitalSaveBank(b);window.capitalBankLog("shadow-card",amount,"Uso de Banco Sombra · sospecha +12");window.showToast("La Policía detectó el uso de Banco Sombra.");return true;}
+  if(card.type==="debit"){const b=window.capitalBankEnsure();if(b.cardBalance<amount){window.showToast("Saldo insuficiente en la tarjeta.");return false;}b.cardBalance-=amount;window.capitalSaveBank(b);return true;}
+  if((Number(card.used)||0)+amount>(Number(card.limit)||0)){window.showToast("Límite de crédito insuficiente.");return false;}card.used=(Number(card.used)||0)+amount;safeWrite("uno_capital_virtual_cards_v2",cards);return true;
+ };
+ if(typeof window.unoBankFmt!=="function")window.unoBankFmt=money;
+ if(typeof window.UNO_ILLEGAL_CHAT_KEY!=="string")window.UNO_ILLEGAL_CHAT_KEY="uno_illegal_chat_v1";
+ if(typeof window.updateClubWalletUI!=="function")window.updateClubWalletUI=function(){const n=Number(localStorage.getItem("uno_cash_balance")||0).toLocaleString("es-AR");["clubPointsBalance","cashBalanceStore","homeCashBalance","cashStoreBalance"].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=n;});};
+ if(typeof window.capitalSetWallet!=="function")window.capitalSetWallet=function(currency,value){const n=Math.max(0,Math.floor(Number(value)||0));if(currency==="coins")localStorage.setItem("uno_cash_balance",String(n));else if(currency==="ether")localStorage.setItem("uno_capital_ether",String(n));else if(currency==="nebula")localStorage.setItem("uno_capital_nebula",String(n));window.updateClubWalletUI();};
+ if(typeof window.unoBankLoanPreview!=="function")window.unoBankLoanPreview=function(){const amount=Number(document.getElementById("unoBankLoanAmount")?.value)||0,months=Number(document.getElementById("unoBankLoanMonths")?.value)||0,rate=Number(document.getElementById("unoBankLoanRate")?.value)||0,box=document.getElementById("unoBankLoanPreview");if(box)box.textContent=amount>0&&months>0?"Total estimado: "+money(Math.ceil(amount*Math.pow(1+rate,months))):"Ingresá importe y plazo válidos.";};
+ if(typeof window.unoIllegalSend!=="function")window.unoIllegalSend=function(e){e?.preventDefault();const input=document.getElementById("unoIllegalInput"),message=(input?.value||"").trim(),key=document.getElementById("unoIllegalContact")?.value||"sombra";if(!message)return;const all=safeRead(window.UNO_ILLEGAL_CHAT_KEY,{}),rows=all[key]||[];rows.push({mine:true,name:"Vos",text:message,at:Date.now()},{mine:false,name:"Contacto",text:"Recibí tu mensaje. Voy a revisar qué oportunidades ficticias hay disponibles y te aviso.",at:Date.now()+1});all[key]=rows.slice(-80);safeWrite(window.UNO_ILLEGAL_CHAT_KEY,all);if(input)input.value="";window.unoIllegalRender?.();};
+ if(typeof window.capitalRenderEconomy!=="function")window.capitalRenderEconomy=function(){document.getElementById("unoBankStandalone")?.classList.remove("hidden");};
+})();
+</script>
+
 </body>
 </html>
