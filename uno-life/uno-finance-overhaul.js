@@ -15,7 +15,7 @@
     }
     // Sueldos mínimos: empleos del mundo financiero y trabajos generales.
     try{
-      if(typeof CAPITAL_JOBS!=='undefined')Object.values(CAPITAL_JOBS).forEach(j=>{j.base=Math.max(500000,Number(j.base)||0);j.diamonds=0});
+      if(typeof CAPITAL_JOBS!=='undefined')Object.values(CAPITAL_JOBS).forEach(j=>{j.base=Math.max(750000,Number(j.base)||0);j.diamonds=0});
       if(window.UNO_LIFE_WORLD?.legalJobs)window.UNO_LIFE_WORLD.legalJobs.forEach(j=>{j.salaryCents=Math.max(320000000,Number(j.salaryCents)||0)});
     }catch(e){console.warn("UNO salario mínimo:",e)}
     // Las colecciones TCG pasan a tener precios reales en efectivo.
