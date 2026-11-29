@@ -77,6 +77,7 @@
         monthlyIncomeCents: 0,
         incomeMonthKey: new Date(stamp).toISOString().slice(0, 7),
         creditScore: 600,
+        suspicion: { depositedCents: 0, level: 0, alerts: [], lastAlertAt: 0 },
         reputation: { legal: 0, business: 0, underground: 0 },
         ledger: [],
         transactionIds: [],
@@ -102,6 +103,7 @@
       for (const key of ["cashCents", "bankCents", "savingsCents", "loansCents"]) {
         if (!Number.isSafeInteger(account[key]) || account[key] < 0) fail("CORRUPT_BALANCE", "Se detectó un saldo inválido: " + key);
       }
+      account.suspicion = account.suspicion || {depositedCents:0,level:0,alerts:[],lastAlertAt:0}; if(!Array.isArray(account.suspicion.alerts))account.suspicion.alerts=[];
       if (!Array.isArray(account.ledger) || !Array.isArray(account.transactionIds) || !Array.isArray(account.cards)) {
         fail("CORRUPT_ACCOUNT", "La estructura de la cuenta está incompleta.");
       }
@@ -267,8 +269,13 @@
       ];
       return post(load(), { idempotencyKey, entries, type, description, amountCents: amount, metadata });
     }
-    function deposit(amountCents, idempotencyKey) {
-      return move(amountCents, "cash", "bank", "deposit", "Depósito de efectivo", idempotencyKey);
+    function deposit(amountCents,idempotencyKey){
+      const amount=asCents(amountCents),before=load(),prior=Math.floor((before.suspicion?.depositedCents||0)/10000000);
+      const result=move(amount,"cash","bank","deposit","Depósito de efectivo",idempotencyKey),after=load();
+      after.suspicion=after.suspicion||{depositedCents:0,level:0,alerts:[],lastAlertAt:0};after.suspicion.depositedCents+=amount;
+      const steps=Math.min(10,Math.floor(after.suspicion.depositedCents/10000000));
+      for(let n=prior+1;n<=steps;n++){after.suspicion.level=Math.min(100,after.suspicion.level+8);after.suspicion.alerts.push({at:now(),thresholdCents:n*10000000,level:after.suspicion.level,message:"Alerta por depósitos acumulados: UNO$ "+(n*100000).toLocaleString("es-AR")});}
+      after.suspicion.alerts=after.suspicion.alerts.slice(-30);if(steps>prior)after.suspicion.lastAlertAt=now();save(after);return {...result,suspicion:clone(after.suspicion)};
     }
     function withdraw(amountCents, idempotencyKey) {
       return move(amountCents, "bank", "cash", "withdrawal", "Retiro de efectivo", idempotencyKey);
@@ -318,12 +325,11 @@
     }
     function issueCard(spec, idempotencyKey) {
       const a = load();
-      requireBank(a);
-      const item = spec || {};
+      const item = spec || {}; if(item.kind!=="clandestine")requireBank(a);
       const id = String(idempotencyKey || ("card:" + playerId + ":" + now() + ":" + Math.random().toString(36).slice(2))).slice(0,160);
       if (a.transactionIds.includes(id)) return snapshot();
       if (a.cards.length >= 5) fail("CARD_LIMIT", "Podés tener hasta cinco tarjetas.");
-      if (!["debit", "credit"].includes(item.kind)) fail("INVALID_CARD", "Tipo de tarjeta no válido.");
+      if (!["debit", "credit", "clandestine"].includes(item.kind)) fail("INVALID_CARD", "Tipo de tarjeta no válido.");
       if (item.kind === "credit") {
         const requiredScore = Number(item.requiredScore) || 0;
         const incomeMultiplier = Number(item.incomeMultiplier) || 0;
@@ -339,6 +345,8 @@
         tier: String(item.tier || "basic"),
         cashbackBps: Math.max(0, Math.min(500, Number(item.cashbackBps) || 0)),
         limitCents,
+        spendingLimitCents: item.kind==="clandestine"?0:Math.max(0,Number(item.cardLimitCents)||0),
+        unlimited: item.kind==="clandestine",
         balanceCents: 0,
         status: "active",
         primary: a.cards.length === 0,
@@ -375,13 +383,18 @@
     }
     function payWithCard(cardId, amountCents, idempotencyKey, description) {
       const a = load();
-      requireBank(a);
       const amount = asCents(amountCents);
       const card = a.cards.find(x => x.id === cardId);
       if (!card || card.status !== "active") fail("CARD_NOT_ACTIVE", "La tarjeta no está activa.");
+      if(card.kind!=="clandestine")requireBank(a);
       const id = String(idempotencyKey || "");
       if (!id) fail("IDEMPOTENCY_REQUIRED", "La compra necesita una clave única.");
+      if(card.kind==="clandestine"){
+        const s=load();s.suspicion=s.suspicion||{depositedCents:0,level:0,alerts:[],lastAlertAt:0};s.suspicion.level=Math.min(100,s.suspicion.level+Math.max(5,Math.ceil(amount/10000000)*7));s.suspicion.lastAlertAt=now();s.suspicion.alerts.push({at:now(),level:s.suspicion.level,message:"Uso detectado de la tarjeta del Banco Clandestino."});s.suspicion.alerts=s.suspicion.alerts.slice(-30);save(s);
+        post(load(),{idempotencyKey:id,type:"clandestine_card_purchase",description:description||"Compra con tarjeta clandestina",amountCents:-amount,method:"clandestine",metadata:{cardId,policeAlert:true,unlimited:true},entries:[{account:"system:clandestine_bank_float",amountCents:-amount},{account:"system:merchant",amountCents:amount}]});return snapshot();
+      }
       if (card.kind === "debit") {
+        if(card.spendingLimitCents>0&&amount>card.spendingLimitCents)fail("CARD_LIMIT","La compra supera el límite de esta tarjeta.");
         const result = post(a, {idempotencyKey:id,type:"card_purchase",description:description || ("Compra con " + card.name),amountCents:-amount,method:"card",metadata:{cardId},entries:[
           {account:accountName("bank"),amountCents:-amount},{account:"system:merchant",amountCents:amount}
         ]});
