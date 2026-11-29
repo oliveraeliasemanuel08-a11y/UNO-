@@ -19,24 +19,16 @@ const readWorld=()=>{try{return JSON.parse(localStorage.getItem(worldKey)||"{}")
 const saveWorld=x=>localStorage.setItem(worldKey,JSON.stringify(x));
 let worldState=readWorld(),activeTab="home",policeCase=null,selectedPay=localStorage.getItem("uno_life_payment_method")||"cash",policeTimer=null;
 function resolvePaymentMethod(){if(selectedPay==="card"){const card=economy.snapshot().cards.find(x=>x.status==="active");if(!card)throw Error("Necesitás una tarjeta activa para elegir ese medio.");return "bank";}return selectedPay==="bank"?"bank":"cash";}
-function payLifePurchase(amountCents,description,idempotencyKey){
- const choice=prompt("ELEGÍ CÓMO PAGAR · "+description+"\n\n1 = EFECTIVO\n2 = TRANSFERENCIA BANCARIA\n3 = TARJETA\n0 = CANCELAR");
- if(choice===null||String(choice).trim()==="0")return false;
- const method=String(choice).trim();
- if(method==="1"||method==="2"){
-  const selected=method==="1"?"cash":"bank";selectedPay=selected;localStorage.setItem("uno_life_payment_method",selected);
-  economy.spend(amountCents,{method:selected,idempotencyKey,destination:"uno_life_store",description});return true;
- }
- if(method==="3"){
-  const cards=economy.snapshot().cards.filter(x=>x.status==="active");if(!cards.length)throw Error("No tenés una tarjeta activa.");
-  const list=cards.map((c,i)=>(i+1)+" = "+c.name+" · "+c.kind.toUpperCase()).join("\\n");
-  const pick=prompt("ELEGÍ LA TARJETA\n"+list+"\n0 = CANCELAR");if(pick===null||pick==="0")return false;
-  const card=cards[Number(pick)-1];if(!card)throw Error("Tarjeta no válida.");
-  selectedPay="card";localStorage.setItem("uno_life_payment_method","card");
-  economy.payWithCard(card.id,amountCents,idempotencyKey,description);return true;
- }
- throw Error("Medio de pago no válido.");
+function showPaymentMenu(amountCents,description,idempotencyKey,onPaid){
+ const old=$("#unoLifePaymentMenu");old?.remove();const activeCards=economy.snapshot().cards.filter(c=>c.status==="active");
+ const wrap=document.createElement("div");wrap.id="unoLifePaymentMenu";wrap.className="fixed inset-0 z-[10020] grid place-items-center bg-black/80 p-3 backdrop-blur-md";
+ wrap.innerHTML='<section class="w-full max-w-md overflow-hidden rounded-3xl border border-emerald-300/20 bg-[#07130f] shadow-2xl"><header class="border-b border-white/10 p-4"><div class="text-[9px] font-black tracking-[.24em] text-emerald-300">UNO LIFE · CHECKOUT</div><h3 class="mt-1 text-xl font-black">Elegí cómo pagar</h3><p class="mt-1 text-xs text-zinc-400">'+esc(description)+'</p><div class="mt-3 text-2xl font-black text-emerald-200">'+money(amountCents)+'</div></header><div class="grid gap-2 p-4"><button data-pay-method="cash" class="rounded-xl border border-emerald-300/20 bg-emerald-950/40 p-3 text-left"><b>💵 Efectivo</b><small class="mt-1 block text-zinc-400">Dinero físico · '+money(economy.getBalance().cashCents)+'</small></button><button data-pay-method="bank" class="rounded-xl border border-sky-300/20 bg-sky-950/40 p-3 text-left"><b>🏦 Transferencia bancaria</b><small class="mt-1 block text-zinc-400">Cuenta bancaria · '+money(economy.getBalance().bankCents)+'</small></button><button data-pay-method="card" class="rounded-xl border border-violet-300/20 bg-violet-950/40 p-3 text-left" '+(activeCards.length?'':'disabled')+'><b>💳 Tarjeta</b><small class="mt-1 block text-zinc-400">'+(activeCards.length?activeCards.length+' tarjeta(s) disponible(s)':'No tenés tarjetas activas')+'</small></button><div id="ulPaymentCardPicker" class="hidden"><label class="text-xs text-zinc-300">Seleccioná una tarjeta<select id="ulPaymentCard" class="mt-1 w-full rounded-xl border border-white/10 bg-black/50 p-3">'+activeCards.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+' · '+esc(c.kind.toUpperCase())+'</option>').join('')+'</select></label><button data-pay-confirm-card class="mt-2 w-full rounded-xl bg-violet-300 p-3 text-xs font-black text-violet-950">Confirmar tarjeta</button></div><button data-pay-cancel class="rounded-xl border border-white/10 p-3 text-xs font-bold text-zinc-300">Cancelar</button></div></section>';
+ document.body.appendChild(wrap);const close=()=>wrap.remove();wrap.querySelector('[data-pay-cancel]').onclick=close;
+ const finish=(method,cardId)=>{try{if(method==="card"){const card=activeCards.find(c=>c.id===cardId);if(!card)throw Error("Tarjeta no válida.");economy.payWithCard(card.id,amountCents,idempotencyKey,description);selectedPay="card";}else{economy.spend(amountCents,{method,idempotencyKey,destination:"uno_life_store",description});selectedPay=method;}localStorage.setItem("uno_life_payment_method",selectedPay);close();onPaid?.(method);updateStoreWidget();}catch(e){failToast(e);}};
+ wrap.querySelectorAll('[data-pay-method]').forEach(btn=>btn.onclick=()=>{if(btn.dataset.payMethod==="card"){wrap.querySelector('#ulPaymentCardPicker').classList.remove('hidden');return;}finish(btn.dataset.payMethod);});
+ wrap.querySelector('[data-pay-confirm-card]').onclick=()=>finish('card',wrap.querySelector('#ulPaymentCard').value);
 }
+function payLifePurchase(amountCents,description,idempotencyKey,onPaid){showPaymentMenu(amountCents,description,idempotencyKey,onPaid);return true;}
 const cards=[
 {id:"debit-basic",name:"Débito Básica",kind:"debit",tier:"basic",price:100,cashbackBps:0,requiredScore:0,description:"Paga directamente con tu saldo bancario."},
 {id:"debit-plus",name:"Débito Plus",kind:"debit",tier:"plus",price:350,cashbackBps:100,requiredScore:0,description:"Débito con 1% de reintegro."},
@@ -154,11 +146,10 @@ function acceptUnder(){
 }
 function createStore(){
  if(worldState.ownedStore)throw Error("Ya tenés un comercio.");
- const name=($("#ulStoreName")?.value||"").trim();if(name.length<3)throw Error("El nombre necesita al menos tres caracteres.");
- const product=$("#ulStoreProduct")?.value||"Accesorios UNO",price=Math.round(Number($("#ulStorePrice")?.value||150)*100);
- if(!Number.isSafeInteger(price)||price<100||price>100000000)throw Error("Precio fuera del rango permitido.");
- if(!payLifePurchase(50000,"Licencia de comercio "+name,"store-found:"+playerId))return;
- const businessType=$("#ulBusinessType")?.value==="turbio"?"turbio":"legal";worldState.ownedStore={name,product,priceCents:price,businessType,customersPerHour:businessType==="turbio"?4:2,sales:0,revenueCents:0,lastProcessedAt:Date.now(),paymentMethod:selectedPay};saveWorld(worldState);toast("¡Tu comercio local ya abrió!");render();
+ const name=$("#ulStoreName")?.value.trim()||"";if(name.length<3)throw Error("El nombre necesita al menos tres caracteres.");
+ const product=$("#ulStoreProduct")?.value||"Accesorios UNO",price=Math.round(Number($("#ulStorePrice")?.value||150)*100);if(!Number.isSafeInteger(price)||price<100||price>100000000)throw Error("Precio fuera del rango permitido.");
+ const businessType=$("#ulBusinessType")?.value==="turbio"?"turbio":"legal";
+ payLifePurchase(50000,"Licencia de comercio "+name,"store-found:"+playerId,method=>{worldState.ownedStore={name,product,priceCents:price,businessType,customersPerHour:businessType==="turbio"?4:2,sales:0,revenueCents:0,lastProcessedAt:Date.now(),paymentMethod:method};saveWorld(worldState);toast("¡Tu comercio local ya abrió!");render();});
 }
 function processOfflineStore(){
  const store=worldState.ownedStore;if(!store)return;
@@ -232,7 +223,7 @@ document.addEventListener("click",e=>{
  const tab=e.target.closest("[data-ul-tab]");if(tab){activeTab=tab.dataset.ulTab;render();return;}
  const pay=e.target.closest("[data-ul-pay]");if(pay){selectedPay=pay.dataset.ulPay;localStorage.setItem("uno_life_payment_method",selectedPay);updateStoreWidget();if(!$("#unoLifeModal")?.classList.contains("hidden"))render();return;}
  const bank=e.target.closest("[data-ul-bank]");if(bank){const id=bank.dataset.ulBank,b=economy.getBalance();if(b.selectedBankId){if(!confirm("Al cambiar de banco perderás "+money(b.bankCents)+" de la cuenta y los saldos de tus tarjetas. El efectivo se conserva. ¿Continuar?"))return;economy.switchBank(id,true,"switch:"+playerId+":"+id+":"+Date.now());}else economy.openAccount(id,"open:"+playerId+":"+id);toast("Banco actualizado.");render();updateStoreWidget();return;}
- const buy=e.target.closest("[data-ul-buy-card]");if(buy){const c=cards.find(x=>x.id===buy.dataset.ulBuyCard);if(!c)return;const stamp=Date.now();if(!payLifePurchase(Math.round(c.price*100),"Emisión de "+c.name,"card-payment:"+playerId+":"+c.id+":"+stamp))return;const spec={...c};economy.issueCard(spec,"issue-card:"+playerId+":"+c.id+":"+stamp);toast(c.name+" emitida.");render();updateStoreWidget();return;}
+ const buy=e.target.closest("[data-ul-buy-card]");if(buy){const c=cards.find(x=>x.id===buy.dataset.ulBuyCard);if(!c)return;const stamp=Date.now();payLifePurchase(Math.round(c.price*100),"Emisión de "+c.name,"card-payment:"+playerId+":"+c.id+":"+stamp,()=>{economy.issueCard({...c},"issue-card:"+playerId+":"+c.id+":"+stamp);toast(c.name+" emitida.");render();updateStoreWidget();});return;}
  const ca=e.target.closest("[data-ul-card-action]");if(ca){const id=ca.dataset.cardId,act=ca.dataset.ulCardAction;if(act==="primary")economy.setPrimaryCard(id);if(act==="block"){const card=economy.snapshot().cards.find(x=>x.id===id);economy.setCardStatus(id,card.status==="blocked"?"active":"blocked");}if(act==="cancel"){if(!confirm("¿Cancelar esta tarjeta? No se puede reactivar."))return;economy.setCardStatus(id,"cancelled");}if(act==="pay"){const card=economy.snapshot().cards.find(x=>x.id===id),n=Number(prompt("¿Cuánto querés pagar? Deuda: "+money(card.balanceCents)));if(!Number.isFinite(n)||n<=0)return;economy.payCardBill(id,Math.round(n*100),selectedPay,"card-bill:"+playerId+":"+id+":"+Date.now());}render();updateStoreWidget();return;}
  const under=e.target.closest("[data-ul-under-job]");if(under){const job=underJobs.find(x=>x.id===under.dataset.ulUnderJob);if(!job)return;const contact=["Sombra","Nico del Puerto","La Operadora","Señor N"][Math.floor(Math.random()*4)];worldState.offer={...job,id:job.id+"-"+Date.now(),offeredAt:Date.now(),contact};worldState.interviewLog.push({from:contact,text:"Te escribo directamente. Tengo un encargo disponible: "+job.name+". El pago es "+money(job.payoutCents)+" y el riesgo estimado es "+job.risk+"%. Revisá los detalles en Trabajos antes de aceptar."});saveWorld(worldState);toast(contact+" te escribió con un trabajo.");render();return;}
  const chatSend=e.target.closest("[data-ul-chat-send]");if(chatSend){const input=$("#ulChatMessage"),role=$("#ulChatRole")?.value||"supervisor",message=String(input?.value||"").trim();if(!message)return;input.value="";if(role==="officer"){if(policeCase?.phase==="interview")policeReply(null,message);else{worldState.interviewLog.push({from:"Sistema",text:"La unidad todavía está realizando la investigación preliminar."});saveWorld(worldState);render();}return;}worldState.interviewLog.push({from:"Vos",text:message});if(role==="contact"){const contact=worldState.offer?.contact||"Sombra";worldState.interviewLog.push({from:contact,text:worldState.offer?"Te escucho. El encargo disponible es "+worldState.offer.name+". Si querés aceptarlo, volvé a Trabajos y revisá el pago y el riesgo.":"Estoy atento. Si aparece un encargo que encaje con vos, te voy a escribir directamente."});}else worldState.interviewLog.push({from:"Encargado/a",text:worldState.job?"Te puedo ayudar con tu puesto de "+worldState.job.name+". Revisá las jornadas y los pagos disponibles en Trabajos.":"Primero postuláte a uno de los puestos disponibles; después coordinamos tus jornadas y tus pagos."});saveWorld(worldState);render();return;}
