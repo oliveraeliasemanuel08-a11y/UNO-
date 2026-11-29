@@ -8784,6 +8784,21 @@ window.unoBankFmt=unoBankFmt;window.UNO_ILLEGAL_CHAT_KEY=UNO_ILLEGAL_CHAT_KEY;wi
  if(typeof window.unoBankLoanPreview!=="function")window.unoBankLoanPreview=function(){const amount=Number(document.getElementById("unoBankLoanAmount")?.value)||0,months=Number(document.getElementById("unoBankLoanMonths")?.value)||0,rate=Number(document.getElementById("unoBankLoanRate")?.value)||0,box=document.getElementById("unoBankLoanPreview");if(box)box.textContent=amount>0&&months>0?"Total estimado: "+money(Math.ceil(amount*Math.pow(1+rate,months))):"Ingresá importe y plazo válidos.";};
  if(typeof window.unoIllegalSend!=="function")window.unoIllegalSend=function(e){e?.preventDefault();const input=document.getElementById("unoIllegalInput"),message=(input?.value||"").trim(),key=document.getElementById("unoIllegalContact")?.value||"sombra";if(!message)return;const all=safeRead(window.UNO_ILLEGAL_CHAT_KEY,{}),rows=all[key]||[];rows.push({mine:true,name:"Vos",text:message,at:Date.now()},{mine:false,name:"Contacto",text:"Recibí tu mensaje. Voy a revisar qué oportunidades ficticias hay disponibles y te aviso.",at:Date.now()+1});all[key]=rows.slice(-80);safeWrite(window.UNO_ILLEGAL_CHAT_KEY,all);if(input)input.value="";window.unoIllegalRender?.();};
  if(typeof window.capitalRenderEconomy!=="function")window.capitalRenderEconomy=function(){document.getElementById("unoBankStandalone")?.classList.remove("hidden");};
+ if(typeof window.capitalCardEnsure!=="function")window.capitalCardEnsure=window.capitalCardsEnsure;
+ if(typeof window.unoBankRenderStandalone!=="function")window.unoBankRenderStandalone=function(){
+  const b=window.capitalBankEnsure(),cards=window.capitalCardsEnsure(),$=id=>document.getElementById(id);
+  if($("unoBankStandaloneAccount"))$("unoBankStandaloneAccount").textContent=b.account||"UNO";
+  if($("unoBankStandaloneBalance"))$("unoBankStandaloneBalance").textContent=money(b.balance);
+  if($("unoBankStandaloneAlias"))$("unoBankStandaloneAlias").textContent=window.capitalJobAlias?.()||"uno.club";
+  if($("unoBankStandaloneCards"))$("unoBankStandaloneCards").innerHTML=cards.map(c=>'<article class="rounded-xl border border-white/10 bg-black/25 p-3"><b>'+String(c.bank||"UNO BANK")+' · '+String(c.tier||"classic").toUpperCase()+'</b><p class="mt-2 text-xs">'+String(c.type||"debit").toUpperCase()+' · '+(c.clandestine?"SIN LÍMITE · SOSPECHA ALTA":"**** "+String(c.number||"").slice(-4))+'</p></article>').join("");
+  const history=safeRead("uno_capital_bank_history",[]);if($("unoBankStandaloneHistory"))$("unoBankStandaloneHistory").innerHTML=history.slice(0,8).map(x=>'<div class="flex justify-between border-b border-white/5 py-2 text-xs"><span>'+String(x.note||"Movimiento").replace(/[&<>]/g,"")+'</span><b>'+money(x.amount)+'</b></div>').join("")||"Sin movimientos";
+  const cases=b.policeCases||[];if($("unoBankPoliceCases"))$("unoBankPoliceCases").innerHTML=cases.slice(0,8).map(x=>'<div class="rounded-lg border border-rose-300/20 p-2 text-xs"><b>'+String(x.status||"alerta")+'</b><p>'+String(x.source||"operación")+' · '+money(x.totalDeposited||x.amount)+'</p></div>').join("")||"Sin alertas";
+ };
+ if(typeof window.unoIllegalRender!=="function")window.unoIllegalRender=function(){
+  const box=document.getElementById("unoIllegalMessages");if(!box)return;const key=document.getElementById("unoIllegalContact")?.value||"sombra",all=safeRead(window.UNO_ILLEGAL_CHAT_KEY,{}),rows=all[key]||[];
+  box.innerHTML=rows.map(x=>'<div class="rounded-xl bg-white/5 p-2 text-xs"><b>'+String(x.name||"Contacto").replace(/[&<>]/g,"")+'</b><p>'+String(x.text||"").replace(/[&<>]/g,"")+'</p></div>').join("")||"Sin mensajes todavía.";
+ };
+
 })();
 </script>
 
