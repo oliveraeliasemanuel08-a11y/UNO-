@@ -23,7 +23,7 @@ function init(){
  function renderCapital(){state=read();const store=state.ownedStore,b=eco.getBalance(),invested=Number(store?.totalInvestedCents||store?.capitalCents||0);let html='<div id="unoLifeCapitalPanel"><section class="rounded-2xl border border-amber-300/25 bg-gradient-to-br from-amber-950/40 to-zinc-950 p-4"><div class="flex flex-wrap items-center justify-between gap-3"><div><div class="text-[10px] font-black tracking-widest text-amber-200">UNO LIFE · CAPITAL</div><h3 class="mt-1 text-xl font-black">🏛️ Centro de inversiones</h3><p class="mt-1 text-xs text-zinc-400">Invertí efectivo real de tu billetera en el crecimiento de tu empresa. No crea dinero de la nada.</p></div><div class="rounded-xl bg-black/30 p-3"><small class="block text-zinc-400">Efectivo disponible</small><b class="text-lg text-emerald-200">'+money(b.cashCents)+'</b></div></div></section>';
  if(store){html+='<section class="mt-4 rounded-2xl border border-emerald-300/20 bg-emerald-950/20 p-4"><div class="flex flex-wrap items-center justify-between gap-2"><div><h3 class="font-black text-emerald-100">📈 '+esc(store.name)+'</h3><p class="text-xs text-zinc-400">'+esc(store.product||"Comercio")+' · '+(store.businessType==="turbio"?"Empresa de riesgo":"Empresa legal")+'</p></div><span class="rounded-lg bg-black/30 px-3 py-2 text-xs">Clientes/hora: <b>'+Number(store.customersPerHour||2)+'</b></span></div><div class="mt-3 grid grid-cols-2 gap-2"><div class="rounded-xl bg-black/30 p-3"><small class="text-zinc-400">Capital invertido</small><b class="mt-1 block">'+money(invested)+'</b></div><div class="rounded-xl bg-black/30 p-3"><small class="text-zinc-400">Ventas acumuladas</small><b class="mt-1 block">'+money(store.revenueCents||0)+'</b></div></div><p class="mt-3 text-xs text-zinc-300">Cada UNO$ 1.000 de inversión aumenta la capacidad de atención en 1 cliente por hora, hasta un máximo de 12. La mejora acelera las ventas de clientes IA (máximo 8 horas offline).</p><div class="mt-3 flex flex-wrap gap-2"><input id="ulV2InvestAmount" type="number" min="10" step="10" value="500" placeholder="Monto UNO$" class="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm"><button data-ul-v2-action="invest" class="rounded-lg bg-emerald-300 px-4 py-2 text-xs font-black text-emerald-950">Invertir efectivo</button></div><p class="mt-2 text-[10px] text-zinc-500">El aporte se registra en el libro contable como inversión de capital. La capacidad y el valor de tu negocio aumentan según el aporte.</p></section>';}
  else html+='<section class="mt-4 rounded-2xl border border-dashed border-white/15 p-5 text-center"><h3 class="font-black">Todavía no fundaste una empresa</h3><p class="mt-2 text-xs text-zinc-400">Primero creá tu comercio en UNO LIFE → Empresas. Después vas a poder invertir capital acá.</p><button data-ul-v2-action="business" class="mt-3 rounded-lg bg-emerald-300 px-4 py-2 text-xs font-black text-emerald-950">Ir a Empresas</button></section>';
- html+='<section class="mt-4 rounded-2xl border border-white/10 p-4"><h3 class="font-black">Cómo funciona el capital</h3><ul class="mt-2 list-disc space-y-1 pl-5 text-xs text-zinc-400"><li>La inversión se descuenta de tu efectivo; no se puede invertir dinero que no tenés.</li><li>El capital queda dentro de la empresa y no se convierte automáticamente en efectivo.</li><li>Más capacidad permite procesar más ventas de clientes IA.</li><li>Las ventas se cobran según el medio de pago que elegiste para tu comercio.</li></ul></section></div>';$("#unoLifeContent").innerHTML=html;}
+ html+='<section class="mt-4 rounded-2xl border border-white/10 p-4"><h3 class="font-black">Cómo funciona el capital</h3><ul class="mt-2 list-disc space-y-1 pl-5 text-xs text-zinc-400"><li>La inversión se descuenta de tu efectivo; no se puede invertir dinero que no tenés.</li><li>El capital queda dentro de la empresa y no se convierte automáticamente en efectivo.</li><li>Más capacidad permite procesar más ventas de clientes IA.</li><li>Las ventas se cobran según el medio de pago que elegiste para tu comercio.</li></ul></section>';$("#unoLifeContent").innerHTML=html;}
  function askNpc(role,message){const m=String(message||"").trim();if(!m)return;addNpc("Vos",m);const x=m.toLowerCase(),s=read(),job=s.job,tasks=ensureTasks();let reply="";
  if(role==="supervisor"){if(/sueldo|salario|pago|cobro|plata/.test(x))reply=job?"Tu puesto es "+job.name+". El salario de jornada se habilita una vez al día; además tenés tres tareas pagas. Las tareas se acreditan en efectivo apenas las entregás.":"Primero necesitás postularte a un puesto. Después te asigno tareas y cobrás por cada entrega.";else if(/tarea|trabajo|turno|hacer|cliente|informe/.test(x))reply="Hoy tenemos "+tasks.filter(t=>!t.done).length+" tareas pendientes. "+(tasks.find(t=>!t.done)?.title||"Ya terminaste todo por hoy.")+" ¿Le damos?";else if(/falta|problema|ayuda|no puedo/.test(x))reply="Contame qué parte se te complicó. Si es una tarea, decime cuál y vemos cómo resolverla sin saltearnos el procedimiento.";else reply="Te leo. Lo importante es que cumplamos el turno y dejemos todo anotado. ¿Querés revisar las tareas pendientes o consultar tu pago?";}
  else if(role==="contact"){if(/encargo|trabajo|pedido|pago|dinero|plata/.test(x))reply=s.offer?"Tengo el encargo que te comenté: "+s.offer.name+". El pago y el riesgo están en la oferta; no te voy a prometer algo distinto.":"Ahora mismo no tengo nada concreto para ofrecerte. No te voy a hacer perder tiempo; revisá más tarde y te escribo si aparece algo.";else if(/quien|quién|nombre|sos/.test(x))reply="Decime Sombra. No hace falta que sepas más de mí por ahora. ¿Me escribiste por un encargo o solo querías hablar?";else reply="Mirá, prefiero hablar claro: si hay un encargo te paso el pago y el riesgo antes de que aceptes. No hago promesas raras.";}
@@ -56,6 +56,42 @@ function init(){
  const nav=$("#unoLifeTabs"),content=$("#unoLifeContent");if(nav)new MutationObserver(addCapitalTab).observe(nav,{childList:true});if(content)new MutationObserver(()=>{if(capitalOpen){if(!$("#unoLifeCapitalPanel"))renderCapital();return;}const jobs=nav?.querySelector('[data-ul-tab="jobs"]')?.classList.contains("bg-emerald-300"),chat=nav?.querySelector('[data-ul-tab="chat"]')?.classList.contains("bg-emerald-300");if(jobs)renderTasks();else if(chat)renderChatPanel();}).observe(content,{childList:true});
  document.addEventListener("click",e=>{const tab=e.target.closest("[data-ul-tab]");if(tab){capitalOpen=false;setTimeout(()=>{if(tab.dataset.ulTab==="jobs")renderTasks();if(tab.dataset.ulTab==="chat")renderChatPanel();},0);}});
  new MutationObserver(installMobile).observe(document.body,{attributes:true,attributeFilter:["class"]});installMobile();installStoreBack();const modal=$("#storeModal");if(modal)new MutationObserver(installStoreBack).observe(modal,{attributes:true,attributeFilter:["class"]});
+
+ let activeNpcInboxRole=null;
+ function npcThread(role){
+  const log=read().interviewLog||[],out=[];let active=false;
+  for(const m of log){const from=String(m.from||"");const isOfficer=/valeria|oficial|agente/i.test(from),isContact=/sombra|nico del puerto|operadora|señor n|contacto/i.test(from);
+   if(role==="officer"&&isOfficer){active=true;out.push(m);}
+   else if(role==="contact"&&isContact){active=true;out.push(m);}
+   else if(from==="Vos"&&active)out.push(m);
+   else if(from!=="Vos"&&from!=="Encargado/a"&&from!=="Supervisor"&&((role==="officer"&&isContact)||(role==="contact"&&isOfficer)))active=false;
+  }return out.slice(-30);
+ }
+ function renderNpcInbox(){
+  if(!activeNpcInboxRole)return;const role=activeNpcInboxRole,lines=npcThread(role),box=$("#dmMessages"),header=$("#dmConversationHeader");
+  if(header)header.innerHTML='<b class="text-sm text-white">'+(role==="officer"?"👮 Oficial Valeria · UNO LIFE":"🌒 Contacto · UNO LIFE")+'</b><p class="text-[10px] text-zinc-500">Conversación de rol del mundo UNO LIFE · guardada en este dispositivo</p>';
+  if(box){box.innerHTML=lines.map(m=>'<div class="flex '+(m.from==="Vos"?"justify-end":"justify-start")+'"><div class="max-w-[88%] rounded-2xl px-3 py-2 '+(m.from==="Vos"?"bg-emerald-700/80 text-white":"bg-zinc-800 text-zinc-100")+'"><b class="text-[10px]">'+esc(m.from)+'</b><p class="mt-1 whitespace-pre-wrap break-words text-xs">'+esc(m.text)+'</p></div></div>').join("")||'<p class="py-10 text-center text-xs text-zinc-500">Todavía no hay mensajes. Escribí para iniciar la conversación.</p>';box.scrollTop=box.scrollHeight;}
+  const input=$("#dmMessageInput"),button=$("#dmSendButton");if(input)input.disabled=false;if(button)button.disabled=false;
+ }
+ function addNpcInboxButtons(){
+  const list=$("#inboxConversationList");if(!list)return;
+  const specs=[["contact","🌒 Sombra · Contacto"],["officer","👮 Oficial Valeria"]];
+  for(const [role,name] of specs){let b=list.querySelector('[data-ul-v2-inbox-npc="'+role+'"]');if(!b){b=document.createElement("button");b.type="button";b.dataset.ulV2InboxNpc=role;b.className="w-full rounded-xl border border-amber-300/20 bg-amber-950/20 p-3 text-left";list.appendChild(b);}
+   const lines=npcThread(role),last=lines[lines.length-1];const label=name+" — "+(last?.text||"Conversación de UNO LIFE");if(b.textContent!==label)b.textContent=label;
+  }
+ }
+ document.addEventListener("click",e=>{
+  const npc=e.target.closest("[data-ul-v2-inbox-npc]");if(npc){activeNpcInboxRole=npc.dataset.ulV2InboxNpc;$("#clubInboxScreen")?.classList.remove("hidden");renderNpcInbox();return;}
+  if(e.target.closest("[data-dm-open]"))activeNpcInboxRole=null;
+ },true);
+ document.addEventListener("submit",e=>{
+  if(e.target?.id!=="dmSendForm"||!activeNpcInboxRole)return;
+  e.preventDefault();e.stopImmediatePropagation();const input=$("#dmMessageInput"),body=String(input?.value||"").trim();if(!body)return;input.value="";askNpc(activeNpcInboxRole,body);renderNpcInbox();
+ },true);
+ const inboxList=$("#inboxConversationList");if(inboxList)new MutationObserver(addNpcInboxButtons).observe(inboxList,{childList:true,subtree:false});
+ $("#btnOpenInbox")?.addEventListener("click",()=>setTimeout(addNpcInboxButtons,250));
+ setInterval(()=>{addNpcInboxButtons();if(activeNpcInboxRole)renderNpcInbox();},8000);
+
  window.UNO_LIFE_V2={renderCapital,renderTasks,askNpc};
 }
 })();
