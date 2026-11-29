@@ -10,7 +10,7 @@
     // Sueldos mínimos: empleos del mundo financiero y trabajos generales.
     try{
       if(typeof CAPITAL_JOBS!=='undefined')Object.values(CAPITAL_JOBS).forEach(j=>{j.base=Math.max(500000,Number(j.base)||0);j.diamonds=0});
-      if(window.UNO_LIFE_WORLD?.legalJobs)window.UNO_LIFE_WORLD.legalJobs.forEach(j=>{j.salaryCents=Math.max(1500000000,Number(j.salaryCents)||0)});
+      if(window.UNO_LIFE_WORLD?.legalJobs)window.UNO_LIFE_WORLD.legalJobs.forEach(j=>{j.salaryCents=Math.max(320000000,Number(j.salaryCents)||0)});
     }catch(e){console.warn("UNO salario mínimo:",e)}
     // Las colecciones TCG pasan a tener precios reales en efectivo.
     try{
@@ -20,38 +20,24 @@
     }catch(e){console.warn("UNO precios TCG:",e)}
     // Un único selector de pago para las compras normales.
     const previous=window.capitalStorePay;
-    if(typeof previous==="function"&&!window.__unoCashPaymentV5){
-      window.__unoCashPaymentV5=true;
+    if(typeof previous==="function"&&!window.__unoCashPaymentV6){
+      window.__unoCashPaymentV6=true;
+      if(!window.__unoPaymentCapture){window.__unoPaymentCapture=true;document.addEventListener("click",e=>{const b=e.target.closest("button");if(b&&!b.closest("#unoCapitalCheckout"))window.__unoLastPurchaseButton=b;},true);}
+      const openCheckout=(n,store)=>{
+        document.getElementById("unoCapitalCheckout")?.remove();const wallet=window.capitalGetWallet?.()||{coins:0},bank=window.capitalBankEnsure?.()||{balance:0};let cards=[];try{cards=JSON.parse(localStorage.getItem("uno_capital_virtual_cards_v2")||"[]").filter(c=>c.active!==false)}catch(_){}
+        const modal=document.createElement("div");modal.id="unoCapitalCheckout";modal.className="fixed inset-0 z-[10060] grid place-items-center bg-black/85 p-3 backdrop-blur-md";
+        modal.innerHTML='<section class="w-full max-w-md overflow-hidden rounded-3xl border border-cyan-200/20 bg-slate-950 shadow-2xl"><header class="border-b border-white/10 p-4"><div class="text-[9px] font-black tracking-[.24em] text-cyan-300">UNO! CLUB · PAGO SEGURO</div><h3 class="mt-1 text-xl font-black text-white">Confirmar compra</h3><p class="mt-1 text-xs text-slate-400">'+String(store).replace(/[&<>]/g,"")+'</p><div class="mt-3 text-2xl font-black text-emerald-200">'+money(n)+'</div></header><div class="grid gap-2 p-4"><button data-pay="cash" class="rounded-xl border border-emerald-300/20 bg-emerald-950/40 p-3 text-left"><b>💵 Efectivo</b><small class="mt-1 block text-slate-400">Dinero físico · '+money(wallet.coins)+'</small></button><button data-pay="bank" class="rounded-xl border border-sky-300/20 bg-sky-950/40 p-3 text-left"><b>🏦 Transferencia / Alias</b><small class="mt-1 block text-slate-400">Saldo bancario · '+money(bank.balance)+'</small></button><button data-pay="card" class="rounded-xl border border-violet-300/20 bg-violet-950/40 p-3 text-left" '+(cards.length?'':'disabled')+'><b>💳 Tarjeta</b><small class="mt-1 block text-slate-400">'+cards.length+' tarjeta(s) disponible(s)</small></button><div id="unoCheckoutExtra" class="hidden"><label class="block text-xs text-slate-300">Tarjeta<select id="unoCheckoutCard" class="mt-1 w-full rounded-xl border border-white/10 bg-slate-900 p-3">'+cards.map(c=>'<option value="'+String(c.id).replace(/"/g,"")+'">'+String(c.bank)+' · '+String(c.type).toUpperCase()+' · **** '+String(c.number).slice(-4)+'</option>').join('')+'</select></label><label id="unoCheckoutAliasWrap" class="mt-2 block text-xs text-slate-300">Alias de destino<input id="unoCheckoutAlias" class="mt-1 w-full rounded-xl border border-white/10 bg-slate-900 p-3" value="'+String(window.capitalJobAlias?.()||"uno.club").replace(/"/g,"")+'"></label><button data-pay-confirm class="mt-3 w-full rounded-xl bg-cyan-300 p-3 text-xs font-black text-slate-950">Confirmar y pagar</button></div><button data-pay-cancel class="rounded-xl border border-white/10 p-3 text-xs font-bold text-slate-300">Cancelar</button></div></section>';
+        document.body.appendChild(modal);let selected="";modal.querySelectorAll("[data-pay]").forEach(btn=>btn.onclick=()=>{selected=btn.dataset.pay;modal.querySelector("#unoCheckoutExtra").classList.remove("hidden");modal.querySelector("#unoCheckoutAliasWrap").classList.toggle("hidden",selected!=="bank");modal.querySelector("#unoCheckoutCard").parentElement.classList.toggle("hidden",selected!=="card");});
+        modal.querySelector("[data-pay-cancel]").onclick=()=>modal.remove();modal.querySelector("[data-pay-confirm]").onclick=()=>{if(!selected)return;const alias=modal.querySelector("#unoCheckoutAlias")?.value.trim()||"";if(selected==="bank"&&!alias){toast("Ingresá un alias de destino.","warn");return}window.__unoPendingPayChoice=selected;window.__unoSelectedCardId=selected==="card"?modal.querySelector("#unoCheckoutCard").value:null;window.__unoPayAlias=alias;modal.remove();const button=window.__unoLastPurchaseButton;if(button?.isConnected)button.click();else toast("Volvé a tocar el botón de compra para confirmar.","info");};
+      };
       window.capitalStorePay=function(currency,amount,shop){
-        const n=Math.max(0,Math.floor(Number(amount)||0)),store=String(shop||"Tienda");
-        if(!Number.isSafeInteger(n)||n<0){toast("Precio no válido.","warn");return false}
-        if(!n)return true;
-        const wallet=window.capitalGetWallet?.()||{coins:0,ether:0,nebula:0};
-        if(currency==="ether"||currency==="nebula"){
-          if((Number(wallet[currency])||0)<n){toast("No tenés suficiente "+(currency==="ether"?"UNO Éter":"UNO Nébula")+".","warn");return false}
-          window.capitalSetWallet?.(currency,Number(wallet[currency])-n);return true;
-        }
-        const bank=window.capitalBankEnsure?.()||{balance:0};
-        const option=prompt("🛒 CONFIRMAR COMPRA\n"+store.toUpperCase()+"\nPrecio: "+money(n)+"\n\n1 · EFECTIVO — disponible: "+money(wallet.coins)+"\n2 · TRANSFERENCIA — saldo bancario: "+money(bank.balance)+"\n3 · TARJETA — débito o crédito\n\n0 · CANCELAR","1");
-        if(option===null||String(option).trim()==="0")return false;
-        const method=String(option).trim();
-        if(method==="1"){
-          if(Number(wallet.coins)<n){toast("Efectivo insuficiente. Necesitás "+money(n)+".","warn");return false}
-          window.capitalSetWallet?.("coins",Number(wallet.coins)-n);
-          window.capitalQueueFlow?.("coins",-n);
-        }else if(method==="2"){
-          const alias=prompt("TRANSFERENCIA\nIngresá el alias de destino.\nAlias de tu cuenta: "+(window.capitalJobAlias?.()||"uno.club"),window.capitalJobAlias?.()||"uno.club");
-          if(alias===null||!String(alias).trim())return false;
-          const current=window.capitalBankEnsure?.()||bank;
-          if(Number(current.balance)<n){toast("Saldo bancario insuficiente para transferir "+money(n)+".","warn");return false}
-          current.balance-=n;window.capitalSaveBank?.(current);
-          window.capitalBankLog?.("transfer",n,"Compra en "+store+" · transferencia a "+String(alias).trim().slice(0,40));
-          window.capitalQueueFlow?.("coins",-n);
-        }else if(method==="3"){
-          if(typeof window.capitalCardCharge!=="function"||!window.capitalCardCharge(n,store))return false;
-        }else{toast("Elegí efectivo, transferencia o tarjeta.","warn");return false}
-        window.capitalRenderWallet?.();window.capitalRenderEconomy?.();
-        toast("Compra aprobada. Pago registrado en "+store+".","success");return true;
+        const n=Math.max(0,Math.floor(Number(amount)||0)),store=String(shop||"Tienda");if(!Number.isSafeInteger(n)||n<0){toast("Precio no válido.","warn");return false}if(!n)return true;
+        const wallet=window.capitalGetWallet?.()||{coins:0,ether:0,nebula:0};if(currency==="ether"||currency==="nebula"){if((Number(wallet[currency])||0)<n){toast("Saldo insuficiente.","warn");return false}window.capitalSetWallet?.(currency,Number(wallet[currency])-n);return true}
+        const method=window.__unoPendingPayChoice;if(!method){openCheckout(n,store);return false}window.__unoPendingPayChoice=null;
+        if(method==="cash"){if(Number(wallet.coins)<n){toast("Efectivo insuficiente. Necesitás "+money(n)+".","warn");return false}window.capitalSetWallet?.("coins",Number(wallet.coins)-n);window.capitalQueueFlow?.("coins",-n)}
+        else if(method==="bank"){const current=window.capitalBankEnsure?.()||{balance:0};if(Number(current.balance)<n){toast("Saldo bancario insuficiente.","warn");return false}current.balance-=n;window.capitalSaveBank?.(current);window.capitalBankLog?.("transfer",n,"Compra en "+store+" · alias "+String(window.__unoPayAlias||"").slice(0,40));window.capitalQueueFlow?.("coins",-n)}
+        else if(method==="card"){if(typeof window.capitalCardCharge!=="function"||!window.capitalCardCharge(n,store))return false}else return false;
+        window.capitalRenderWallet?.();window.capitalRenderEconomy?.();window.updateClubWalletUI?.();toast("Compra aprobada. Pago registrado en "+store+".","success");return true;
       };
     }
     // Mystery Box: precio en efectivo y selección del medio de pago.
