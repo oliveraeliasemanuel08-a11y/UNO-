@@ -1377,6 +1377,7 @@ body.performance-low .uno-card-art .evo-particle{display:none}
                 <div class="flex items-center gap-2">
                     <button id="btnOpenSettings" class="px-3 py-2 rounded-xl bg-zinc-900 border border-white/10 text-sky-300" title="Configuración">⚙️</button>
                     <button id="btnOpenProfile" class="px-3 py-2 rounded-xl bg-zinc-900 border border-cyan-300/30 text-cyan-200">👤 Perfil</button>
+                    <button id="btnOpenUnoBank" type="button" class="px-3 py-2 rounded-xl bg-sky-950/80 border border-sky-300/40 text-sky-100 shadow-lg shadow-sky-950/30 hover:bg-sky-900" title="Abrir UNO Banco">🏦 UNO Banco</button>
                     <button id="btnOpenInbox" class="relative px-3 py-2 rounded-xl bg-zinc-900 border border-emerald-300/30 text-emerald-200">💬 Chat <span id="inboxUnreadBadge" class="hidden absolute -right-1 -top-1 rounded-full bg-rose-500 px-1 text-[9px] font-black text-white">0</span></button>
                     <button id="btnOpenPlayerLookup" class="px-3 py-2 rounded-xl bg-zinc-900 border border-sky-300/30 text-sky-200" title="Buscar jugador por ID">🔎 ID</button>
                     
@@ -6132,7 +6133,7 @@ function updatePlusWalletUI(){const v=getUnoPlus().toLocaleString('es-AR');['uno
         function capitalStorePay(currency,amount,shop){
           const wallet=capitalGetWallet(),rates={coins:1,diamonds:50000,tokens:25000,ether:500000,nebula:1000000},labels={coins:'UNOcoins',diamonds:'diamantes',tokens:'tokens',ether:'UNO Éter',nebula:'UNO Nébula'};
           const native=Math.max(0,Number(wallet[currency])||0),nativeOk=native>=amount,cashCost=Math.ceil(amount*(rates[currency]||1));
-          const choice=prompt('PAGO · '+String(shop||'TIENDA').toUpperCase()+'\nCosto: '+capitalMoney(amount)+' '+labels[currency]+'\n\n1 = Efectivo: '+capitalMoney(cashCost)+' UNOcoins\n2 = Transferencia bancaria: '+capitalMoney(cashCost)+' UNOcoins\n3 = Tarjeta UNO: '+capitalMoney(cashCost)+' UNOcoins\n4 = Pagar con '+labels[currency]+' directamente'+(nativeOk?'':' (saldo insuficiente)'));
+          const bankPreview=capitalBankEnsure(),cardPreview=capitalCardsRead(),debitPreview=cardPreview.filter(x=>x.type==='debit').length,creditPreview=cardPreview.filter(x=>x.type==='credit').length;const choice=prompt('PAGO · '+String(shop||'TIENDA').toUpperCase()+'\nCosto: '+capitalMoney(amount)+' '+labels[currency]+'\nEquivalencia: '+capitalMoney(cashCost)+' UNOcoins\n\n1 = EFECTIVO · billetera: '+capitalMoney(wallet.coins)+' UNOcoins\n2 = BANCO · saldo: '+capitalMoney(bankPreview.balance)+' UNOcoins\n3 = TARJETA · '+debitPreview+' débito / '+creditPreview+' crédito\n4 = '+labels[currency]+' directamente'+(nativeOk?'':' (saldo insuficiente)')+'\n\nLas tarjetas débito usan saldo cargado; las de crédito usan su límite y generan resumen.');
           if(choice===null)return false;
           if(String(choice).trim()==='4'){if(!nativeOk){showToast('Saldo insuficiente de '+labels[currency]+'.','warn');return false}capitalSetWallet(currency,native-amount);return true}
           const method=String(choice).trim();if(!['1','2','3'].includes(method)){showToast('Elegí un medio de pago válido.','warn');return false}
@@ -8359,6 +8360,7 @@ document.getElementById('btnStoreBackMenu')?.addEventListener('click',()=>{docum
         function capitalRenderAll(){
           capitalRenderWallet();capitalRenderMarket();capitalRenderChart();capitalRenderContracts();capitalRenderPortfolio();capitalRenderEconomy();capitalRenderJobs();capitalRenderBusinesses();capitalRenderHistory();capitalCompanyDividends();
         }
+        async function openUnoBank(){await openUnoCapital();capitalSwitchTab('economy');capitalRenderEconomy();}
         async function openUnoCapital(){
           document.getElementById('unoCapitalScreen')?.classList.remove('hidden');
           if(typeof initFirebase==='function')await initFirebase().catch(()=>false);
@@ -8369,6 +8371,7 @@ document.getElementById('btnStoreBackMenu')?.addEventListener('click',()=>{docum
         }
         function closeUnoCapital(){document.getElementById('unoCapitalScreen')?.classList.add('hidden');if(capitalTickTimer){clearInterval(capitalTickTimer);capitalTickTimer=null}}
         document.getElementById('btnOpenCapital')?.addEventListener('click',openUnoCapital);
+        document.getElementById('btnOpenUnoBank')?.addEventListener('click',openUnoBank);
         document.getElementById('btnCloseCapital')?.addEventListener('click',closeUnoCapital);
         document.getElementById('capitalGoLong')?.addEventListener('click',()=>capitalCreateContract('up'));
         document.getElementById('capitalGoShort')?.addEventListener('click',()=>capitalCreateContract('down'));
