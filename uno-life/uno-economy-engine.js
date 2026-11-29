@@ -11,7 +11,7 @@
   "use strict";
 
   const DEFAULT_CONFIG = {
-    schemaVersion: 1, currency: "UNO$", minorUnit: 100,
+    schemaVersion: 1, currency: "ARS", minorUnit: 100,
     initialCashCents: 0, initialBankCents: 0,
     maxOfflineAccrualMs: 8 * 60 * 60 * 1000,
     maxTransactionCents: 100000000000, maxLedgerEntries: 5000,
