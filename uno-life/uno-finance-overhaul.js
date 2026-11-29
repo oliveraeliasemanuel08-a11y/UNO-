@@ -87,8 +87,25 @@
         const small=btn.querySelector("small");if(p&&small)small.textContent=p.packs+" sobres · "+(p.packs*8)+" cartas · "+money(p.price);
       });
     }
-    // Refrescar tienda y cartera tras el cambio de precios.
-    try{window.tcgRenderCosmeticShop?.();window.tcgUpdatePackWallet?.();window.capitalRenderWallet?.();window.updateClubWalletUI?.()}catch(_){}
+    // Actualizar precios y etiquetas de accesorios después de cada render.
+    try{
+      if(typeof tcgRenderCosmeticShop==="function"){
+        const renderCosmetics=tcgRenderCosmeticShop;
+        if(!window.__unoCashCosmeticRenderV5){
+          window.__unoCashCosmeticRenderV5=true;
+          window.tcgRenderCosmeticShop=function(){renderCosmetics();const grid=document.getElementById("tcgCosmeticGrid");grid?.querySelectorAll("[data-tcg-cosmetic]").forEach(btn=>{const item=typeof TCG_COSMETICS!=="undefined"?TCG_COSMETICS.find(x=>x.id===btn.dataset.tcgCosmetic):null;const price=btn.querySelector("b");if(item&&price&&!price.textContent.includes("EQUIPADO")&&!price.textContent.includes("EQUIPAR"))price.textContent="💵 "+money(item.price)})};
+        }
+        window.tcgRenderCosmeticShop();
+      }
+      if(typeof tcgUpdatePackWallet==="function")tcgUpdatePackWallet();
+      window.capitalRenderWallet?.();window.updateClubWalletUI?.();
+    }catch(_){}
+    // Limpieza de etiquetas antiguas en el texto visible de las tiendas.
+    try{
+      const root=document.getElementById("unoTcgModal")||document.body;
+      const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+      let node;while((node=walker.nextNode())){const before=node.nodeValue;node.nodeValue=before.replaceAll("🪙","💵").replaceAll("UNOcoins Plus","Efectivo").replaceAll("UNOcoins","Efectivo").replaceAll("puntos del Club","Efectivo").replaceAll("puntos</b>","Efectivo</b>");}
+    }catch(_){}
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",apply,{once:true});else apply();
   // El bloque financiero del index.html termina de definir algunos métodos después de los scripts externos.
