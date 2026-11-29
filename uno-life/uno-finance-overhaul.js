@@ -20,9 +20,9 @@
     }catch(e){console.warn("UNO salario mínimo:",e)}
     // Las colecciones TCG pasan a tener precios reales en efectivo.
     try{
-      if(typeof TCG_PACKS!=='undefined')Object.values(TCG_PACKS).forEach(p=>{if(Number(p.price)<10000)p.price=Math.round(Number(p.price)*1000)});
-      if(typeof TCG_BOXES!=='undefined')Object.values(TCG_BOXES).forEach(p=>{if(Number(p.price)<10000)p.price=Math.round(Number(p.price)*1000)});
-      if(typeof TCG_COSMETICS!=='undefined')TCG_COSMETICS.forEach(p=>{if(Number(p.price)<10000)p.price=Math.round(Number(p.price)*1000)});
+      if(typeof TCG_PACKS!=='undefined')Object.values(TCG_PACKS).forEach(p=>{if(Number(p.price)<10000)p.price=Math.round(Number(p.price)*250)});
+      if(typeof TCG_BOXES!=='undefined')Object.values(TCG_BOXES).forEach(p=>{if(Number(p.price)<10000)p.price=Math.round(Number(p.price)*250)});
+      if(typeof TCG_COSMETICS!=='undefined')TCG_COSMETICS.forEach(p=>{if(Number(p.price)<10000)p.price=Math.round(Number(p.price)*250)});
     }catch(e){console.warn("UNO precios TCG:",e)}
     // Un único selector de pago para las compras normales.
     const previous=window.capitalStorePay;
@@ -55,7 +55,7 @@
         const pool=typeof TCG_CARDS!=='undefined'?TCG_CARDS.filter(c=>c.kind==="Character"):[];
         if(!pool.length){toast("No hay cartas disponibles.","error");return}
         const card=typeof tcgPickWeighted==='function'?tcgPickWeighted(pool,true):null;if(!card)return;
-        if(!window.capitalStorePay("coins",900000,"Mystery Box TCG"))return;
+        if(!window.capitalStorePay("coins",650000,"Mystery Box TCG"))return;
         tcgCollection[card.id]=(tcgCollection[card.id]||0)+1;
         if(typeof tcgSave==='function')tcgSave();window.updateClubWalletUI?.();if(typeof tcgUpdatePackWallet==='function')tcgUpdatePackWallet();if(typeof tcgRender==='function')tcgRender();
         tcgRevealBusy=true;
