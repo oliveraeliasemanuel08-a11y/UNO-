@@ -175,6 +175,20 @@ service cloud.firestore {
       allow update, delete: if isLiarRoomHost(appId, roomId);
     }
 
+    // MERCADO GLOBAL DE UNO CAPITAL. Solo usuarios autenticados pueden
+    // leer y actualizar el documento de cotizaciones compartidas.
+    match /artifacts/{appId}/public/data/uno_market/{marketId} {
+      allow read: if isSignedIn() && marketId == 'capital_global';
+      allow create, update: if isSignedIn()
+        && marketId == 'capital_global'
+        && request.resource.data.keys().hasOnly([
+          'version', 'prices', 'changes', 'flows', 'volume', 'history',
+          'indicators', 'lastTick', 'lastHistoryAt', 'headline',
+          'explanation', 'sentiment', 'mood', 'averageVolatility', 'cycle'
+        ]);
+      allow delete: if false;
+    }
+
     // LEADERBOARD GLOBAL UNO! CLUB.
     match /artifacts/{appId}/public/data/uno_leaderboard/{userId} {
       allow read: if true;
