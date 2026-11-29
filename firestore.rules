@@ -51,11 +51,12 @@ service cloud.firestore {
 
       // En Mentiroso 3D el anfitrión es la autoridad de la partida.
       // Los invitados solo pueden reservar/liberar su propio asiento mientras espera la sala.
+      // Se usa get() porque las salas UNO, TCG, Batalla y Robado no tienen gameType:
+      // leer un campo inexistente da error y Firestore deniega la escritura.
       allow update: if isSignedIn()
-        && request.resource.data.hostId == resource.data.hostId
         && (
-          resource.data.gameType == 'liar3d'
-            ? (
+          resource.data.get('gameType', '') == 'liar3d'
+            ? request.resource.data.hostId == resource.data.hostId && (
                 resource.data.hostId == request.auth.uid
                 || (
                   resource.data.status == 'waiting'
@@ -80,7 +81,11 @@ service cloud.firestore {
                   )
                 )
               )
-            : true
+            // Resto de modos: solo el anfitrión actual puede traspasar la sala.
+            : (
+                request.resource.data.hostId == resource.data.hostId
+                || resource.data.hostId == request.auth.uid
+              )
         );
 
       allow delete: if isSignedIn()

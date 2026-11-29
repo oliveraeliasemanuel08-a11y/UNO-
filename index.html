@@ -7202,25 +7202,26 @@ document.querySelectorAll('[data-standalone-game]').forEach(b=>b.addEventListene
 
         // Aviso de nueva versión: solo alerta a quienes ya estaban dentro de una sala.
         (function watchClubUpdates() {
-            const commitsUrl = 'https://api.github.com/repos/oliveraeliasemanuel08-a11y/UNO-/commits/main';
-            let knownCommit = null;
+            // Se consulta el propio sitio publicado: la API anónima de GitHub tiene
+            // un límite por hora y respondía 403.
+            let knownVersion = null;
             let updateAlertShown = false;
             async function checkForUpdate() {
+                if (!/^https?:$/.test(window.location.protocol)) return;
                 try {
-                    const response = await fetch(commitsUrl, {
-                        cache: 'no-store',
-                        headers: { 'Accept': 'application/vnd.github+json' }
+                    const response = await fetch(window.location.pathname, {
+                        method: 'HEAD',
+                        cache: 'no-store'
                     });
                     if (!response.ok) return;
-                    const commit = await response.json();
-                    const latestSha = commit && commit.sha;
-                    if (!latestSha) return;
-                    if (knownCommit === null) {
-                        knownCommit = latestSha;
+                    const latestVersion = response.headers.get('last-modified') || response.headers.get('etag');
+                    if (!latestVersion) return;
+                    if (knownVersion === null) {
+                        knownVersion = latestVersion;
                         return;
                     }
-                    if (latestSha !== knownCommit) {
-                        knownCommit = latestSha;
+                    if (latestVersion !== knownVersion) {
+                        knownVersion = latestVersion;
                         const isInsideRoom = !!state.room && ['lobby', 'playing'].includes(state.room.status);
                         if (isInsideRoom && !updateAlertShown) {
                             updateAlertShown = true;
@@ -8197,8 +8198,8 @@ document.querySelectorAll('[data-standalone-game]').forEach(b=>b.addEventListene
       </div>
     </div>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="uno-holdem-poker-3d.js"></script>
+    <!-- Three.js se importa una sola vez, como módulo. Poker 3D corre en su propio iframe.
+         uno-holdem-poker-3d.js (mesa antigua, sin acceso desde el menú) usa Three r128 y ya no se carga. -->
     <!-- UNO LIFE: economía local independiente -->
     <script src="uno-life/uno-economy-config.js"></script>
     <script src="uno-life/uno-life-world.js"></script>
