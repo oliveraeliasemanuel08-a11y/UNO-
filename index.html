@@ -6030,6 +6030,7 @@ if(r.name==='Campeón'){
           return '<svg width="'+w+'" height="'+w+'" viewBox="0 0 100 100" aria-hidden="true" class="vip-frame-art vip-frame-'+q.style+'" style="overflow:visible"><defs><linearGradient id="'+id+'m" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".2" stop-color="'+q.c+'"/><stop offset=".52" stop-color="'+q.g+'"/><stop offset=".78" stop-color="'+q.c+'"/><stop offset="1" stop-color="#fff"/></linearGradient><filter id="'+id+'glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><circle class="vip-ring-halo" cx="50" cy="50" r="47" fill="none" stroke="'+q.g+'" stroke-width="5" opacity=".12"/><circle cx="50" cy="50" r="43" fill="none" stroke="#090d1c" stroke-width="5"/><circle class="vip-ring-metal" cx="50" cy="50" r="43" fill="none" stroke="url(#'+id+'m)" stroke-width="2.8" filter="url(#'+id+'glow)"/><circle cx="50" cy="50" r="38.5" fill="none" stroke="'+q.c+'" stroke-width=".8" stroke-dasharray="1.5 5" opacity=".9"/><circle class="vip-ring-orbit" cx="50" cy="50" r="47" fill="none" stroke="'+q.c+'" stroke-width="1" stroke-dasharray="7 19" stroke-linecap="round"/><path d="M50 2 54 9 50 13 46 9Z M50 87 54 91 50 98 46 91Z M2 50 9 46 13 50 9 54Z M87 50 91 46 98 50 91 54Z" fill="url(#'+id+'m)" stroke="#fff" stroke-width=".8"/><circle cx="19.6" cy="19.6" r="2.3" fill="'+q.c+'" stroke="#fff" stroke-width=".7"/><circle cx="80.4" cy="19.6" r="2.3" fill="'+q.c+'" stroke="#fff" stroke-width=".7"/><circle cx="19.6" cy="80.4" r="2.3" fill="'+q.c+'" stroke="#fff" stroke-width=".7"/><circle cx="80.4" cy="80.4" r="2.3" fill="'+q.c+'" stroke="#fff" stroke-width=".7"/><path class="vip-ring-flare" d="M50 5 52 10 57 12 52 14 50 19 48 14 43 12 48 10Z" fill="#fff" stroke="'+q.c+'" stroke-width=".8"/><path d="M16 31Q20 23 29 18M84 31Q80 23 71 18" fill="none" stroke="'+q.c+'" stroke-width="1.4" stroke-linecap="round" opacity=".85"/><circle cx="50" cy="50" r="49" fill="none" stroke="url(#'+id+'m)" stroke-width="1.2" stroke-dasharray="2 5" opacity=".8"/><path class="vip-frame-crown" d="M40 14 44 7 50 13 56 7 60 14 57 19 43 19Z" fill="url(#'+id+'m)" stroke="#fff" stroke-width=".8"/><path d="M8 50 14 44 18 50 14 56ZM92 50 86 44 82 50 86 56Z" fill="url(#'+id+'m)" stroke="#fff" stroke-width=".7"/></svg>';
         }
         function getCashRewardBalance(){return 0}
+        function capitalCashReward(amount,reason='Recompensa en efectivo'){const n=Math.max(0,Math.floor(Number(amount)||0));if(!n)return 0;const before=Math.max(0,Number(localStorage.getItem('uno_cash_balance')||0));localStorage.setItem('uno_cash_balance',String(before+n));updateClubWalletUI();capitalRenderWallet();capitalQueueFlow('coins',n);capitalBankLog('reward',n,reason);scheduleClubProfileCloudSync?.();return n;}
         function setCashRewardBalance(v){const n=Math.max(0,Math.floor(Number(v)||0));if(n)capitalCashReward(n,'Recompensa convertida');}
         function addCashReward(v){capitalCashReward(Math.max(0,Math.floor(Number(v)||0)),'Recompensa convertida');}
         let clubCashIconSeq=0;
@@ -6050,8 +6051,7 @@ function updateCashWalletUI(){const v=getCashRewardBalance().toLocaleString('es-
           const data=getClubSeason(),n=Math.floor(Number(level)||0),xp=Math.max(0,Number(data.xp)||0),claimed=new Set(data.claimedClassic);
           if(n<1||n>CLUB_SEASON_MAX_LEVEL||xp<n*CLUB_SEASON_XP_PER_LEVEL||claimed.has(n))return;
           const reward=clubSeasonReward(n,'classic');claimed.add(n);data.claimedClassic=[...claimed];saveClubSeason(data);
-          localStorage.setItem('uno_cash_balance',String(Math.max(0,Number(localStorage.getItem('uno_cash_balance')||0))+reward.amount));
-          updateClubWalletUI();renderClubSeasonHub();showToast('🎁 Nivel '+n+': +'+reward.amount+' Efectivo.','success');
+          capitalCashReward(reward.amount,'Recompensa clásica del nivel '+n);renderClubSeasonHub();showToast('🎁 Nivel '+n+': +'+reward.amount+' Efectivo.','success');
         }
         function claimClubSeasonCashReward(level){
           const data=getClubSeason(),n=Math.floor(Number(level)||0),xp=Math.max(0,Number(data.xp)||0),claimed=new Set(data.claimedPlus);
@@ -8295,7 +8295,7 @@ document.getElementById('btnStoreBackMenu')?.addEventListener('click',()=>{docum
         const CAPITAL_CARDS_KEY='uno_capital_virtual_cards_v2';
         function capitalCardsRead(){const a=capitalRead(CAPITAL_CARDS_KEY,[]);return Array.isArray(a)?a:[]}
         function capitalCardDigits(){let s='';for(let i=0;i<16;i++)s+=Math.floor(Math.random()*10);return s.match(/.{1,4}/g).join(' ')}
-        function capitalCardEnsure(){let cards=capitalCardsRead();if(!cards.length){cards=[{id:'uno-debit-default',bank:'UNO BANK',brand:'VISA',type:'debit',tier:'classic',number:capitalCardDigits(),holder:'TITULAR UNO CLUB',expiry:'12/30',created:Date.now(),active:true,balance:0,limit:250000}];localStorage.setItem(CAPITAL_CARDS_KEY,JSON.stringify(cards))}const b=capitalBankEnsure();let migrated=false;cards.forEach(c=>{if(c.type==='debit'&&c.balance==null){c.balance=0;migrated=true}});if(Number(b.cardBalance)>0){const target=cards.find(c=>c.type==='debit'&&c.active!==false);if(target){target.balance=(Number(target.balance)||0)+Number(b.cardBalance);b.cardBalance=0;capitalSaveBank(b);migrated=true}}if(migrated)localStorage.setItem(CAPITAL_CARDS_KEY,JSON.stringify(cards));return cards}
+        function capitalCardEnsure(){let cards=capitalCardsRead();const b=capitalBankEnsure();let migrated=false;cards.forEach(c=>{if(c.type==='debit'&&c.balance==null){c.balance=0;migrated=true}});if(Number(b.cardBalance)>0){const target=cards.find(c=>c.type==='debit'&&c.active!==false);if(target){target.balance=(Number(target.balance)||0)+Number(b.cardBalance);b.cardBalance=0;capitalSaveBank(b);migrated=true}}if(migrated)localStorage.setItem(CAPITAL_CARDS_KEY,JSON.stringify(cards));return cards}
         function capitalCardSvg(card){
           const tiers={shadow:{a:'#160b22',b:'#03030a',c:'#fecaca',name:'SOMBRA'},classic:{a:'#0b4c91',b:'#06264d',c:'#dbeafe',name:'CLÁSICA'},gold:{a:'#d49a27',b:'#422006',c:'#fff0b3',name:'GOLD'},platinum:{a:'#94a3b8',b:'#172033',c:'#f1f5f9',name:'PLATINUM'},black:{a:'#42424b',b:'#050507',c:'#e7e5e4',name:'BLACK'},nebula:{a:'#9333ea',b:'#1e1b4b',c:'#f5d0fe',name:'NÉBULA'}};
           const issuers={'UNO BANK':{a:'#075985',b:'#082f49',mark:'U'},'EYN BANK':{a:'#92400e',b:'#292016',mark:'EYN'},'NEBULA BANK':{a:'#6b21a8',b:'#1e1b4b',mark:'✦'},'BANCO SOMBRA':{a:'#1f102b',b:'#03030a',mark:'☾'}};
@@ -8310,12 +8310,12 @@ document.getElementById('btnStoreBackMenu')?.addEventListener('click',()=>{docum
         function capitalCardCreate(){
           const old=document.getElementById('unoCardChooser');if(old)old.remove();
           const wrap=document.createElement('div');wrap.id='unoCardChooser';wrap.className='fixed inset-0 z-[10050] grid place-items-center bg-black/80 p-3 backdrop-blur-md';
-          wrap.innerHTML='<section class="w-full max-w-xl overflow-hidden rounded-3xl border border-cyan-200/20 bg-slate-950 shadow-2xl"><header class="flex items-center justify-between border-b border-white/10 p-4"><div><div class="text-[9px] font-black tracking-[.25em] text-cyan-300">UNO BANK · CARD STUDIO</div><h3 class="text-xl font-black text-white">Diseñá tu nueva tarjeta</h3><p class="text-xs text-slate-400">Elegí banco, categoría y límite.</p></div><button type="button" data-card-close class="rounded-xl bg-white/10 px-3 py-2">✕</button></header><div class="grid gap-3 p-4 sm:grid-cols-2"><label class="text-xs font-bold text-slate-300">Banco<select id="unoCardBank" class="mt-1 w-full rounded-xl border border-white/10 bg-slate-900 p-3"><option value="UNO BANK">UNO Bank</option><option value="EYN BANK">EYN Bank</option><option value="NEBULA BANK">Nebula Bank</option><option value="BANCO SOMBRA">Banco Sombra · clandestino</option></select></label><label class="text-xs font-bold text-slate-300">Tipo<select id="unoCardType" class="mt-1 w-full rounded-xl border border-white/10 bg-slate-900 p-3"><option value="debit">Débito</option><option value="credit">Crédito</option></select></label><label class="text-xs font-bold text-slate-300">Categoría<select id="unoCardTier" class="mt-1 w-full rounded-xl border border-white/10 bg-slate-900 p-3"><option value="classic">Clásica · $250.000</option><option value="gold">Gold · $1.000.000</option><option value="platinum">Platinum · $3.000.000</option><option value="black">Black · $10.000.000</option><option value="nebula">Nebula · $5.000.000</option><option value="shadow">Sombra · sin límite</option></select></label><div class="rounded-xl border border-white/10 bg-white/[.03] p-3 text-xs text-slate-300"><b>Tarjeta Sombra</b><p class="mt-1 text-slate-400">Exclusiva de Banco Sombra. No tiene límite de recarga ni de gasto, pero cada uso aumenta la sospecha policial.</p></div></div><div id="unoCardPreview" class="px-4"></div><footer class="flex gap-2 p-4"><button type="button" data-card-cancel class="flex-1 rounded-xl border border-white/10 p-3 text-xs font-bold">Cancelar</button><button type="button" data-card-confirm class="flex-1 rounded-xl bg-cyan-300 p-3 text-xs font-black text-slate-950">Emitir tarjeta</button></footer></section>';
+          wrap.innerHTML='<section class="w-full max-w-xl overflow-hidden rounded-3xl border border-cyan-200/20 bg-slate-950 shadow-2xl"><header class="flex items-center justify-between border-b border-white/10 p-4"><div><div class="text-[9px] font-black tracking-[.25em] text-cyan-300">UNO BANK · CARD STUDIO</div><h3 class="text-xl font-black text-white">Diseñá tu nueva tarjeta</h3><p class="text-xs text-slate-400">Elegí banco, categoría y límite.</p></div><button type="button" data-card-close class="rounded-xl bg-white/10 px-3 py-2">✕</button></header><div class="grid gap-3 p-4 sm:grid-cols-2"><label class="text-xs font-bold text-slate-300">Banco<select id="unoCardBank" class="mt-1 w-full rounded-xl border border-white/10 bg-slate-900 p-3"><option value="UNO BANK">UNO Bank</option><option value="EYN BANK">EYN Bank</option><option value="NEBULA BANK">Nebula Bank</option><option value="BANCO SOMBRA">Banco Sombra · clandestino</option></select></label><label class="text-xs font-bold text-slate-300">Tipo<select id="unoCardType" class="mt-1 w-full rounded-xl border border-white/10 bg-slate-900 p-3"><option value="debit">Débito</option><option value="credit">Crédito</option></select></label><label class="text-xs font-bold text-slate-300">Categoría<select id="unoCardTier" class="mt-1 w-full rounded-xl border border-white/10 bg-slate-900 p-3"><option value="classic">Clásica · límite $250.000 · compra $25.000</option><option value="gold">Gold · límite $1.000.000 · compra $85.000</option><option value="platinum">Platinum · límite $3.000.000 · compra $220.000</option><option value="black">Black · límite $10.000.000 · compra $600.000</option><option value="nebula">Nebula · límite $5.000.000 · compra $400.000</option><option value="shadow">Sombra · sin límite · compra $1.000.000</option></select></label><div class="rounded-xl border border-white/10 bg-white/[.03] p-3 text-xs text-slate-300"><b>Tarjeta Sombra</b><p class="mt-1 text-slate-400">Exclusiva de Banco Sombra. No tiene límite de recarga ni de gasto, pero cada uso aumenta la sospecha policial.</p></div></div><div id="unoCardPreview" class="px-4"></div><footer class="flex gap-2 p-4"><button type="button" data-card-cancel class="flex-1 rounded-xl border border-white/10 p-3 text-xs font-bold">Cancelar</button><button type="button" data-card-confirm class="flex-1 rounded-xl bg-cyan-300 p-3 text-xs font-black text-slate-950">Comprar y emitir</button></footer></section>';
           document.body.appendChild(wrap);
           const refresh=()=>{const bank=wrap.querySelector('#unoCardBank').value,type=wrap.querySelector('#unoCardType').value,tier=wrap.querySelector('#unoCardTier').value,shadow=bank==='BANCO SOMBRA';if(shadow){wrap.querySelector('#unoCardTier').value='shadow';wrap.querySelector('#unoCardTier').disabled=true;wrap.querySelector('#unoCardType').value='debit';wrap.querySelector('#unoCardType').disabled=true}else{wrap.querySelector('#unoCardTier').disabled=false;wrap.querySelector('#unoCardType').disabled=false;if(wrap.querySelector('#unoCardTier').value==='shadow')wrap.querySelector('#unoCardTier').value='classic'}const chosen=shadow?'shadow':wrap.querySelector('#unoCardTier').value;wrap.querySelector('#unoCardPreview').innerHTML=capitalCardSvg({id:'preview',bank,brand:shadow?'UMBRA':chosen==='nebula'?'NEBULA':'VISA',type:shadow?'clandestine':type,tier:chosen,number:'•••• •••• •••• 2048',holder:'TITULAR UNO CLUB',expiry:'12/31'});};
           wrap.querySelectorAll('#unoCardBank,#unoCardType,#unoCardTier').forEach(x=>x.addEventListener('change',refresh));
           const close=()=>wrap.remove();wrap.querySelectorAll('[data-card-close],[data-card-cancel]').forEach(x=>x.addEventListener('click',close));refresh();
-          wrap.querySelector('[data-card-confirm]').addEventListener('click',()=>{const bank=wrap.querySelector('#unoCardBank').value,shadow=bank==='BANCO SOMBRA',type=shadow?'clandestine':wrap.querySelector('#unoCardType').value,tier=shadow?'shadow':wrap.querySelector('#unoCardTier').value,cards=capitalCardsRead();if(cards.length>=6){showToast('Podés tener hasta 6 tarjetas virtuales.','warn');return}if(shadow&&cards.some(c=>c.clandestine)){showToast('Banco Sombra solo emite una tarjeta única por jugador.','warn');return}const limits={classic:250000,gold:1000000,platinum:3000000,black:10000000,nebula:5000000};const card={id:'vc-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,6),bank,brand:shadow?'UMBRA':tier==='nebula'?'NEBULA':'VISA',type,tier,number:capitalCardDigits(),holder:'TITULAR UNO CLUB',expiry:'12/'+String(30+Math.floor(Math.random()*5)),created:Date.now(),active:true,clandestine:shadow,limit:shadow?null:(limits[tier]||250000),balance:0,used:0};cards.push(card);localStorage.setItem(CAPITAL_CARDS_KEY,JSON.stringify(cards));capitalRenderEconomy();showToast(shadow?'Tarjeta única de Banco Sombra emitida. Su uso genera sospecha policial.':'Tarjeta '+tier.toUpperCase()+' emitida correctamente.','success');close();});
+          wrap.querySelector('[data-card-confirm]').addEventListener('click',()=>{const bank=wrap.querySelector('#unoCardBank').value,shadow=bank==='BANCO SOMBRA',type=shadow?'clandestine':wrap.querySelector('#unoCardType').value,tier=shadow?'shadow':wrap.querySelector('#unoCardTier').value,cards=capitalCardsRead();if(cards.length>=6){showToast('Podés tener hasta 6 tarjetas virtuales.','warn');return}if(shadow&&cards.some(c=>c.clandestine)){showToast('Banco Sombra solo emite una tarjeta única por jugador.','warn');return}const prices={classic:25000,gold:85000,platinum:220000,black:600000,nebula:400000,shadow:1000000},price=prices[tier]||25000;if(typeof window.capitalStorePay!=='function'||!window.capitalStorePay('coins',price,'Emisión de tarjeta '+tier.toUpperCase()))return;const limits={classic:250000,gold:1000000,platinum:3000000,black:10000000,nebula:5000000};const card={id:'vc-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,6),bank,brand:shadow?'UMBRA':tier==='nebula'?'NEBULA':'VISA',type,tier,number:capitalCardDigits(),holder:'TITULAR UNO CLUB',expiry:'12/'+String(30+Math.floor(Math.random()*5)),created:Date.now(),active:true,clandestine:shadow,limit:shadow?null:(limits[tier]||250000),balance:0,used:0};cards.push(card);localStorage.setItem(CAPITAL_CARDS_KEY,JSON.stringify(cards));capitalRenderEconomy();window.unoBankRenderStandalone?.();showToast(shadow?'Tarjeta única de Banco Sombra comprada y emitida. Su uso genera sospecha policial.':'Tarjeta '+tier.toUpperCase()+' comprada y emitida por '+capitalMoney(price)+' Efectivo.','success');close();});
         }
         function capitalRenderCards(){
           const box=document.getElementById('capitalCardsList');if(!box)return;const cards=capitalCardEnsure(),bank=capitalBankEnsure();
@@ -8456,7 +8456,7 @@ document.getElementById('capitalJobSelect')?.addEventListener('change',capitalRe
         document.getElementById('capitalBusinessCreate')?.addEventListener('click',capitalBusinessCreate);
         document.querySelectorAll('[data-capital-range]').forEach(b=>b.addEventListener('click',()=>{capitalChartRange=b.dataset.capitalRange;document.querySelectorAll('[data-capital-range]').forEach(x=>x.classList.toggle('active',x===b));capitalRenderChart()}));
         
-window.capitalBankEnsure=capitalBankEnsure;window.capitalCardCreate=capitalCardCreate;window.capitalRenderEconomy=capitalRenderEconomy;window.capitalSetWallet=capitalSetWallet;window.capitalStorePay=capitalStorePay;window.capitalCardCharge=capitalCardCharge;window.capitalJobAlias=capitalJobAlias;window.unoBankFmt=unoBankFmt;window.UNO_BANK_LOANS_KEY=UNO_BANK_LOANS_KEY;</script>
+window.capitalBankEnsure=capitalBankEnsure;window.capitalCardCreate=capitalCardCreate;window.capitalRenderEconomy=capitalRenderEconomy;window.capitalSetWallet=capitalSetWallet;window.capitalStorePay=capitalStorePay;window.capitalCardCharge=capitalCardCharge;window.capitalJobAlias=capitalJobAlias;window.unoBankFmt=unoBankFmt;window.UNO_BANK_LOANS_KEY=UNO_BANK_LOANS_KEY;window.capitalCardsRead=capitalCardsRead;window.capitalCardSvg=capitalCardSvg;window.capitalRead=capitalRead;window.capitalMoney=capitalMoney;window.capitalSaveBank=capitalSaveBank;window.capitalBankLog=capitalBankLog;window.capitalPoliceAuditDeposit=capitalPoliceAuditDeposit;window.capitalGetWallet=capitalGetWallet;window.capitalRenderWallet=capitalRenderWallet;window.capitalQueueFlow=capitalQueueFlow;window.updateClubWalletUI=updateClubWalletUI;window.UNO_ILLEGAL_CHAT_KEY=UNO_ILLEGAL_CHAT_KEY;window.CAPITAL_BANK_HISTORY_KEY=CAPITAL_BANK_HISTORY_KEY;window.showToast=showToast;window.capitalCashReward=capitalCashReward;</script>
 
     <div id="unoTcgModal" class="hidden fixed inset-0 z-[120] bg-black/90 backdrop-blur-sm overflow-y-auto p-3 sm:p-6">
       <div class="max-w-5xl mx-auto rounded-3xl border border-fuchsia-400/30 bg-gradient-to-br from-zinc-900 via-slate-950 to-fuchsia-950/30 shadow-2xl">
@@ -8562,6 +8562,7 @@ window.capitalBankEnsure=capitalBankEnsure;window.capitalCardCreate=capitalCardC
     <script src="uno-life/uno-life-ui.js"></script>
     <script src="uno-life/uno-life-v2.js"></script>
 <script>
+        const capitalBankEnsure=window.capitalBankEnsure,capitalCardsRead=window.capitalCardsRead,capitalCardSvg=window.capitalCardSvg,capitalRead=window.capitalRead,CAPITAL_BANK_HISTORY_KEY=window.CAPITAL_BANK_HISTORY_KEY,capitalMoney=window.capitalMoney,unoBankFmt=window.unoBankFmt||window.capitalMoney,capitalJobAlias=window.capitalJobAlias,capitalSaveBank=window.capitalSaveBank,capitalBankLog=window.capitalBankLog,capitalPoliceAuditDeposit=window.capitalPoliceAuditDeposit,capitalGetWallet=window.capitalGetWallet,capitalSetWallet=window.capitalSetWallet,capitalRenderWallet=window.capitalRenderWallet,capitalRenderEconomy=window.capitalRenderEconomy,capitalQueueFlow=window.capitalQueueFlow,UNO_ILLEGAL_CHAT_KEY=window.UNO_ILLEGAL_CHAT_KEY,UNO_BANK_LOANS_KEY=window.UNO_BANK_LOANS_KEY,showToast=window.showToast;
         function unoBankLoansRead(){try{return JSON.parse(localStorage.getItem(UNO_BANK_LOANS_KEY)||'[]')}catch(e){return []}}
         function unoBankLoansSave(v){localStorage.setItem(UNO_BANK_LOANS_KEY,JSON.stringify(v))}
         function unoBankRenderLoans(){const loans=unoBankLoansRead(),box=document.getElementById('unoBankLoansList'),count=document.getElementById('unoBankLoanCount');if(count)count.textContent=loans.filter(x=>x.paid<x.months).length;if(!box)return;box.innerHTML=loans.length?loans.slice().reverse().map(l=>{const paid=Math.max(0,Number(l.paid)||0),monthly=Math.ceil(l.total/l.months),due=paid>=l.months?'CANCELADO':'Próxima cuota: '+new Date(l.nextDue).toLocaleDateString('es-AR');return '<article class="rounded-xl border border-white/10 bg-black/25 p-3"><div class="flex flex-wrap items-center justify-between gap-2"><b class="text-sm text-amber-100">Préstamo '+unoBankFmt(l.principal)+'</b><span class="text-[10px] text-slate-400">'+l.months+' meses · '+(l.rate*100)+'% mensual</span></div><div class="mt-2 grid grid-cols-2 gap-2 text-[10px] text-slate-400 sm:grid-cols-4"><span>Total: <b class="text-white">'+unoBankFmt(l.total)+'</b></span><span>Cuota: <b class="text-white">'+unoBankFmt(monthly)+'</b></span><span>Pagadas: <b class="text-emerald-200">'+paid+'/'+l.months+'</b></span><span>'+due+'</span></div>'+(paid<l.months?'<button data-loan-pay="'+l.id+'" class="mt-3 rounded-lg bg-emerald-500/15 px-3 py-2 text-[10px] font-black text-emerald-200">PAGAR CUOTA · '+unoBankFmt(Math.min(monthly,l.total-paid*monthly))+'</button>':'<div class="mt-2 text-[10px] font-black text-emerald-300">✓ PRÉSTAMO PAGADO</div>')+'</article>'}).join(''):'<p class="text-xs text-slate-500">Todavía no tenés préstamos.</p>'}
@@ -8586,7 +8587,229 @@ window.capitalBankEnsure=capitalBankEnsure;window.capitalCardCreate=capitalCardC
         function openUnoBank(){const screen=document.getElementById('unoBankStandalone'),notify=window.showToast||((m)=>console.warn('UNO Banco:',m));if(!screen){notify('No se encontró la pantalla de UNO Banco.','danger');return}screen.classList.remove('hidden');screen.setAttribute('aria-hidden','false');try{(window.capitalBankEnsure||capitalBankEnsure)();(window.unoBankRenderStandalone||unoBankRenderStandalone)();(window.capitalRenderEconomy||capitalRenderEconomy)()}catch(error){console.error('UNO Banco: error al abrir',error);notify('No se pudo cargar UNO Banco: '+(error?.message||'error desconocido'),'danger')}}
         const unoBankButton=document.getElementById('btnOpenUnoBank');
         if(unoBankButton) unoBankButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();openUnoBank()});
-window.unoBankFmt=unoBankFmt;window.UNO_ILLEGAL_CHAT_KEY=UNO_ILLEGAL_CHAT_KEY;window.unoIllegalSend=unoIllegalSend;window.unoBankRenderStandalone=unoBankRenderStandalone;</script>
+window.unoBankFmt=window.unoBankFmt||((n)=>'</script>
+    <div id="unoTcgModal" class="hidden fixed inset-0 z-[120] bg-black/90 backdrop-blur-sm overflow-y-auto p-3 sm:p-6">
+      <div class="max-w-5xl mx-auto rounded-3xl border border-fuchsia-400/30 bg-gradient-to-br from-zinc-900 via-slate-950 to-fuchsia-950/30 shadow-2xl">
+        <div class="flex items-center justify-between gap-3 p-5 border-b border-white/10">
+          <div><div class="text-[10px] uppercase tracking-[.25em] text-fuchsia-300 font-black">Nuevo modo de cartas coleccionables</div><h2 class="font-uno text-3xl text-white">UNO! <span class="text-fuchsia-300">TCG</span> <small class="text-xs text-emerald-300 align-middle">v2.1.0</small></h2><p class="text-xs text-zinc-400">Colección ampliada, nuevas expansiones y accesorios • v2.1.0</p></div>
+          <button id="btnCloseTCG" class="rounded-xl bg-zinc-800 px-4 py-2 text-white">✕</button>
+        </div>
+        <div class="p-4 sm:p-6 grid lg:grid-cols-[1.1fr_.9fr] gap-5">
+          <section class="space-y-4">
+            <div class="rounded-2xl bg-black/30 border border-white/10 p-4">
+              <div class="mb-3 rounded-xl border border-cyan-300/20 bg-cyan-950/25 p-3"><b class="text-xs text-cyan-200">📘 Cómo se juega</b><div class="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px] text-slate-300"><span><b class="block text-white">1 · Robá</b>Tomá una carta del mazo al iniciar.</span><span><b class="block text-white">2 · Prepará</b>Bajá criaturas básicas a la banca.</span><span><b class="block text-white">3 · Energía</b>Elegí una energía y tocá tu criatura.</span><span><b class="block text-white">4 · Atacá</b>Tocá tu criatura activa y elegí un ataque.</span></div><p class="mt-2 text-[10px] text-amber-100/80">Cada turno podés adjuntar 1 energía. Ganás al tomar los 6 premios o dejar al rival sin criaturas.</p></div>
+              <div class="flex flex-wrap justify-between items-center gap-2"><h3 class="font-bold text-lg">🎴 Abrir sobres</h3><div class="flex items-center gap-3 text-xs"><span class="text-amber-300">🪙 <b id="tcgWallet">0</b> puntos</span><span id="tcgCardCount" class="text-fuchsia-200">0 cartas</span></div></div>
+              <p class="text-xs text-zinc-400 mt-1">Probá sobres mezclados, elementales, expansiones y colecciones especiales.</p>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-4">
+                <button data-tcg-pack="mixed_all" class="tcg-pack rounded-xl p-3 bg-gradient-to-br from-fuchsia-700 to-indigo-900 text-left"><b class="block text-sm">🌈 Sobre normal</b><small class="text-[10px]">8 cartas • 🪙 100</small></button>
+                <button data-tcg-pack="elemental" class="tcg-pack rounded-xl p-3 bg-gradient-to-br from-cyan-700 to-blue-950 text-left"><b class="block text-sm">⚡ Elemental</b><small class="text-[10px]">8 cartas • 🪙 140</small></button>
+                <button data-tcg-pack="expansion" class="tcg-pack rounded-xl p-3 bg-gradient-to-br from-amber-600 to-red-950 text-left"><b class="block text-sm">🚀 Expansión</b><small class="text-[10px]">8 cartas • 🪙 180</small></button>
+                <button data-tcg-pack="special" class="tcg-pack rounded-xl p-3 bg-gradient-to-br from-emerald-700 to-teal-950 text-left"><b class="block text-sm">👑 Élite</b><small class="text-[10px]">8 cartas • 🪙 280</small></button>
+                <button data-tcg-pack="nebula" class="tcg-pack rounded-xl p-3 bg-gradient-to-br from-violet-700 to-indigo-950 text-left border border-fuchsia-300/30"><b class="block text-sm">🌌 Nébula</b><small class="text-[10px]">8 cartas • 🪙 360</small></button>
+                <button data-tcg-pack="eclipse" class="tcg-pack rounded-xl p-3 bg-gradient-to-br from-amber-600 via-purple-800 to-black text-left border border-amber-200/30"><b class="block text-sm">🌘 Eclipse</b><small class="text-[10px]">8 cartas • 🪙 520</small></button>
+                <button data-tcg-pack="trainer" class="tcg-pack rounded-xl p-3 bg-gradient-to-br from-sky-700 to-slate-950 text-left"><b class="block text-sm">🧠 Táctico</b><small class="text-[10px]">8 cartas • 🪙 220</small></button>
+                <button id="tcgMysteryBox" class="rounded-xl p-3 bg-gradient-to-br from-violet-700 via-fuchsia-800 to-black text-left border border-fuchsia-300/40"><b class="block text-sm">🎁 Mystery Box</b><small class="text-[10px]">1 Pokémon sorpresa • 🪙 900</small></button>
+              </div>
+              <div class="mt-4 border-t border-white/10 pt-4"><h4 class="font-bold text-sm text-amber-200">📦 Cajas de sobres</h4><div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2">
+                <button data-tcg-box="box_basic" class="rounded-xl p-3 bg-zinc-800 border border-white/10 text-left"><b class="block text-xs">Caja básica</b><small class="text-[10px] text-zinc-300">5 sobres normales · 40 cartas • 🪙 450</small></button>
+                <button data-tcg-box="box_elemental" class="rounded-xl p-3 bg-cyan-950 border border-cyan-400/20 text-left"><b class="block text-xs">Caja elemental</b><small class="text-[10px] text-zinc-300">5 sobres elementales · 40 cartas • 🪙 620</small></button>
+                <button data-tcg-box="box_elite" class="rounded-xl p-3 bg-amber-950 border border-amber-300/20 text-left"><b class="block text-xs">Caja élite</b><small class="text-[10px] text-zinc-300">5 sobres élite · 40 cartas • 🪙 1.250</small></button>
+                <button data-tcg-box="box_nebula" class="rounded-xl p-3 bg-violet-950 border border-fuchsia-300/20 text-left"><b class="block text-xs">Caja Nébula</b><small class="text-[10px] text-zinc-300">5 sobres Nébula · 40 cartas • 🪙 1.550</small></button>
+                <button data-tcg-box="box_eclipse" class="rounded-xl p-3 bg-gradient-to-br from-amber-950 to-purple-950 border border-amber-300/20 text-left"><b class="block text-xs">Caja Eclipse</b><small class="text-[10px] text-zinc-300">5 sobres Eclipse · 40 cartas • 🪙 2.200</small></button>
+              </div></div>
+              <div id="tcgCosmeticShop" class="mt-4 rounded-xl border border-fuchsia-300/20 bg-gradient-to-br from-fuchsia-950/30 to-slate-950 p-3"><div class="flex flex-wrap items-center justify-between gap-2"><div><h4 class="font-bold text-sm text-fuchsia-200">🎨 Tienda de accesorios TCG</h4><p class="text-[10px] text-zinc-400">Fundas y tableros para personalizar tus duelos.</p></div><span class="text-[10px] text-amber-200">Se paga con puntos del Club</span></div><div id="tcgCosmeticGrid" class="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-2"></div></div>
+              <div class="mt-3 flex flex-wrap gap-3 text-[10px] text-zinc-400"><label class="flex items-center gap-2"><input id="tcgSettingAnimations" type="checkbox" checked> Animaciones fluidas</label><label class="flex items-center gap-2"><input id="tcgSettingFast" type="checkbox"> Revelado rápido</label><label class="flex items-center gap-2"><input id="tcgSettingOdds" type="checkbox" checked> Mostrar rarezas</label></div>
+              <div id="tcgPackResult" class="grid grid-cols-2 sm:grid-cols-5 gap-2 mt-4"></div>
+            </div>
+            <div class="rounded-2xl bg-black/30 border border-white/10 p-4">
+              <div class="flex items-center justify-between"><h3 class="font-bold text-lg">📚 Mi colección</h3><span id="tcgUniqueCount" class="text-xs text-zinc-400"></span></div>
+              <div id="tcgCollection" class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-3 max-h-72 overflow-y-auto pr-1"></div>
+            </div>
+          </section>
+          <section class="rounded-2xl bg-black/30 border border-white/10 p-4">
+            <h3 class="font-bold text-lg">🛠️ Constructor de mazos</h3>
+            <p class="text-xs text-zinc-400 mt-1">Formato previsto: 60 cartas. Máximo 4 copias por carta.</p>
+            <div class="flex items-center justify-between mt-4"><span class="text-sm font-bold">Mazo actual</span><b id="tcgDeckCount" class="text-fuchsia-300">0 / 60</b></div>
+            <div class="h-2 rounded-full bg-zinc-800 mt-2 overflow-hidden"><div id="tcgDeckProgress" class="h-full bg-fuchsia-500" style="width:0%"></div></div>
+            <div id="tcgDeckList" class="space-y-1 mt-3 max-h-64 overflow-y-auto"></div>
+            <div class="grid grid-cols-2 gap-2 mt-4"><button id="tcgAutoDeck" class="rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 p-3 text-xs font-black">✨ Crear mazo inicial</button><button id="tcgClearDeck" class="rounded-xl bg-zinc-700 hover:bg-zinc-600 p-3 text-xs font-bold">Vaciar mazo</button></div>
+            <p id="tcgDeckHint" class="text-[11px] text-zinc-500 mt-3">La colección y el mazo se guardan localmente en este navegador. El TCG ya permite crear salas online y sincronizar el tablero entre dos jugadores.</p>
+
+          <section class="lg:col-span-2 rounded-2xl border border-emerald-400/25 bg-emerald-950/20 p-4">
+              <div class="flex flex-wrap items-center justify-between gap-2"><div><h3 class="font-bold text-lg text-emerald-200">🌐 TCG Online PvP</h3><p class="text-xs text-zinc-400">Creá una sala, compartí el código con tu hermano y jueguen 1 contra 1.</p></div><span id="tcgOnlineStatus" class="text-xs text-zinc-400">Desconectado</span></div>
+              <div class="flex flex-wrap gap-2 mt-3"><button id="tcgCreateOnline" class="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-black">＋ Crear sala online</button><input id="tcgJoinCode" maxlength="6" placeholder="CÓDIGO" class="w-28 rounded-xl bg-zinc-900 border border-white/10 px-3 py-2 text-center font-mono uppercase text-sm"><button id="tcgJoinOnline" class="rounded-xl bg-sky-700 px-4 py-2 text-xs font-black">Unirme</button><button id="tcgLeaveOnline" class="hidden rounded-xl bg-rose-900 px-4 py-2 text-xs font-bold">Salir de sala</button></div>
+              <div id="tcgOnlineRoomInfo" class="text-xs text-emerald-200 mt-2"></div>
+            </section>
+            <section class="lg:col-span-2 rounded-2xl border border-cyan-400/20 bg-gradient-to-br from-cyan-950/30 to-black/40 p-4">
+            <div class="flex flex-wrap justify-between items-center gap-3"><div><h3 class="font-uno text-2xl text-cyan-200">⚔️ Campo de batalla TCG</h3><p class="text-xs text-zinc-400">Formato 1 contra 1: contra IA o en sala online • seis premios • activo y banca</p></div><button id="tcgBattleStart" class="rounded-xl bg-cyan-500 hover:bg-cyan-400 text-zinc-950 font-black px-4 py-2 text-sm">⚔️ Iniciar partida</button></div>
+            <div id="tcgBattleArea" class="hidden mt-4 space-y-3">
+              <div id="tcgActionGuide" class="tcg-action-guide"><span><b>1 · ROBAR</b>Tocá el mazo para tomar 1 carta.</span><span><b>2 · PREPARAR</b>Jugá criaturas básicas desde tu mano.</span><span><b>3 · ENERGÍA</b>Elegí una energía y tocá tu criatura.</span><span><b>4 · ATACAR</b>Tocá tu criatura activa para elegir ataque.</span></div>
+              <div class="tcg-arena tcg-pokemon-board"><div id="tcgThreeBoard" class="tcg-three-board" aria-label="Tablero Pokémon TCG en 3D"></div><div class="tcg-board-dom-fallback hidden"><div class="tcg-board-topline"><span>⚔️ CAMPO DEL RIVAL</span><span>POKÉMON TCG</span></div><div class="grid grid-cols-1 gap-3">
+                <div class="tcg-side tcg-opponent rounded-xl bg-rose-950/30 border border-rose-400/20 p-3"><div class="flex justify-between text-xs"><b id="tcgOpponentLabel">👤 Rival</b><span id="tcgCpuPrizes">6 premios</span></div><div id="tcgCpuActive" class="mt-2 min-h-24"></div><div id="tcgCpuBench" class="flex gap-2 flex-wrap mt-2"></div></div>
+                <div class="tcg-side tcg-self rounded-xl bg-emerald-950/30 border border-emerald-400/20 p-3"><div class="flex justify-between text-xs"><b id="tcgMeLabel">🧑 Tu equipo</b><span id="tcgPlayerPrizes">6 premios</span></div><div id="tcgPlayerActive" class="mt-2 min-h-24"></div><div id="tcgPlayerBench" class="tcg-bench-row flex gap-2 flex-wrap mt-2"></div><div class="tcg-zone-strip"><span>🂠 MAZO</span><span>🏆 PREMIOS: 6</span><span>🗑️ DESCARTE</span></div></div>
+              </div></div><div class="tcg-board-bottomline">TU LADO DEL CAMPO · ADJUNTÁ ENERGÍA Y PREPARÁ TU ATAQUE</div></div>
+              <div class="rounded-xl bg-zinc-950/80 border border-white/10 p-3"><div class="flex flex-wrap justify-between gap-2 text-xs"><b id="tcgBattleTurn">Tu turno</b><span id="tcgBattleStatus" class="text-cyan-200">Preparando partida...</span></div><div id="tcgBattleLog" class="text-[11px] text-zinc-400 mt-2 max-h-20 overflow-y-auto"></div></div>
+              <div class="tcg-hand-panel rounded-xl bg-black/30 border border-white/10 p-3"><div class="flex justify-between items-center"><b class="text-sm">Tu mano · cartas integradas en la mesa 3D</b><span id="tcgHandCount" class="text-xs text-zinc-400"></span></div><div id="tcgPlayerHand" class="flex gap-2 overflow-x-auto py-3"></div><div class="flex justify-end"><button id="tcgEndTurn" class="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-bold">Terminar turno</button></div></div>
+              <div id="tcgBattleResult" class="hidden rounded-xl bg-amber-950/50 border border-amber-300/30 p-4 text-center"></div><div id="tcgAttackPicker" class="hidden fixed inset-0 z-[280] items-center justify-center bg-black/75 p-4"></div>
+            </div>
+          </section>
+          </section>
+        </div>
+      </div>
+    </div>
+
+
+    <div id="tcgBattleScreen" class="hidden fixed inset-0 z-[260]">
+      <header class="tcg-match-header relative z-[6] flex min-h-[68px] items-center justify-between gap-3 px-3 sm:px-6 py-2">
+        <div class="min-w-0"><div class="font-uno text-xl sm:text-2xl text-cyan-200">UNO! <span class="text-amber-300">TCG</span></div><div class="text-[9px] sm:text-[10px] tracking-[.2em] text-cyan-100/60">ARENA DE COMBATE · PARTIDA EN CURSO</div><div class="mt-1 flex flex-wrap gap-2 text-[10px]"><span id="tcgHeaderMyRank" class="inline-flex items-center gap-1"></span><span id="tcgHeaderOpponentRank" class="inline-flex items-center gap-1"></span></div></div>
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button id="tcgMatchSettings" class="tcg-match-action" title="Configuración">⚙️ <span class="hidden sm:inline">Configuración</span></button>
+          <button id="tcgMatchPause" class="tcg-match-action" title="Pausar">Ⅱ <span class="hidden sm:inline">Pausa</span></button>
+          <button id="tcgMatchExit" class="tcg-match-action border-rose-400/40 text-rose-200" title="Salir de la partida">↩ <span class="hidden sm:inline">Salir</span></button>
+        </div>
+      </header>
+      <main id="tcgBattleViewport"></main>
+      <div id="tcgMatchMenu" class="hidden">
+        <div class="tcg-match-panel">
+          <div class="text-[10px] tracking-[.25em] text-cyan-300 font-black">MENÚ DE PARTIDA</div>
+          <h2 class="font-uno text-3xl text-white mt-1">Pausa y configuración</h2>
+          <p class="text-xs text-slate-300 mt-2">La partida queda en esta pantalla. Podés continuar cuando quieras.</p>
+          <label class="flex items-center justify-between gap-3 rounded-xl bg-white/5 p-3 mt-4 text-sm"><span>✨ Efectos visuales y animaciones</span><input id="tcgMatchSound" type="checkbox" checked class="h-5 w-5 accent-cyan-400"></label>
+          <div class="grid grid-cols-2 gap-2 mt-4">
+            <button id="tcgMatchResume" class="tcg-match-action tcg-match-primary">▶ Continuar</button>
+            <button id="tcgMatchLeave" class="tcg-match-action text-rose-200 border-rose-400/40">🚪 Abandonar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Three.js se importa una sola vez, como módulo. Poker 3D corre en su propio iframe.
+         uno-holdem-poker-3d.js (mesa antigua, sin acceso desde el menú) usa Three r128 y ya no se carga. -->
+    <!-- UNO LIFE: economía local independiente -->
+    <script src="uno-life/uno-economy-config.js"></script>
+    <script src="uno-life/uno-life-world.js"></script>
+    <script src="uno-life/uno-economy-engine.js"></script>
+    <script src="uno-life/uno-life-ui.js"></script>
+    <script src="uno-life/uno-life-v2.js"></script>
+
+<script>
+(function(){try{if(localStorage.getItem('uno_finance_cash_migration_v3')!=='1'){const legacyKey=['uno','plus','balance'].join('_');const old=Math.max(0,Math.floor(Number(localStorage.getItem(legacyKey)||0))),evolution=Math.max(0,Math.floor(Number(localStorage.getItem('uno_card_evolution_tokens')||0))),key='uno_cash_balance',cash=Math.max(0,Math.floor(Number(localStorage.getItem(key)||0)));if(old||evolution)localStorage.setItem(key,String(cash+old+evolution*25000));localStorage.removeItem(legacyKey);localStorage.removeItem('uno_card_evolution_tokens');localStorage.setItem('uno_club_pass_cash_rewards','1');localStorage.setItem('uno_finance_cash_migration_v3','1')}}catch(e){console.warn('UNO finance migration:',e)}})();
+</script>
+
+<script>
+(function(){
+  window.capitalCashReward=window.capitalCashReward||function(amount,reason){const n=Math.max(0,Math.floor(Number(amount)||0));if(!n)return 0;const before=Math.max(0,Number(localStorage.getItem('uno_cash_balance')||0));localStorage.setItem('uno_cash_balance',String(before+n));window.updateClubWalletUI?.();window.capitalRenderWallet?.();window.capitalQueueFlow?.('coins',n);window.capitalBankLog?.('reward',n,reason||'Recompensa en efectivo');return n;};
+  window.capitalStorePay=function(currency,amount,shop){
+    const n=Math.max(0,Math.floor(Number(amount)||0));if(!Number.isSafeInteger(n)||n<0){showToast('Precio no válido.','warn');return false}if(n===0)return true;
+    const w=capitalGetWallet();if(currency==='ether'||currency==='nebula'){if((Number(w[currency])||0)<n){showToast('No tenés suficiente '+(currency==='ether'?'UNO Éter':'UNO Nébula')+'.','warn');return false}capitalSetWallet(currency,w[currency]-n);return true}
+    const b=capitalBankEnsure(),choice=prompt('CONFIRMAR COMPRA · '+String(shop||'TIENDA').toUpperCase()+'\nPrecio: '+capitalMoney(n)+' Efectivo\n\n1 = EFECTIVO · disponible: '+capitalMoney(w.coins)+'\n2 = TRANSFERENCIA · alias '+capitalJobAlias()+' · saldo: '+capitalMoney(b.balance)+'\n3 = TARJETA · débito o crédito\n\n0 = CANCELAR');
+    if(choice===null||String(choice).trim()==='0')return false;const method=String(choice).trim();
+    if(method==='1'){if(w.coins<n){showToast('Efectivo insuficiente. Necesitás '+capitalMoney(n)+'.','warn');return false}capitalSetWallet('coins',w.coins-n);capitalQueueFlow?.('coins',-n)}
+    else if(method==='2'){if(b.balance<n){showToast('Saldo insuficiente en Banco UNO.','warn');return false}b.balance-=n;capitalSaveBank(b);capitalBankLog('transfer',n,'Compra en '+shop+' por transferencia');capitalQueueFlow?.('coins',-n)}
+    else if(method==='3'){if(!capitalCardCharge(n,shop))return false}
+    else{showToast('Elegí efectivo, transferencia o tarjeta.','warn');return false}
+    capitalRenderWallet?.();capitalRenderEconomy?.();showToast('Compra aprobada.','success');return true;
+  };
+  window.capitalGetWallet=function(){return {coins:Math.max(0,Number(localStorage.getItem('uno_cash_balance')||0)),ether:Math.max(0,Number(localStorage.getItem('uno_capital_ether')||0)),nebula:Math.max(0,Number(localStorage.getItem('uno_capital_nebula')||0))}};
+  window.capitalSetWallet=function(currency,value){const n=Math.max(0,Math.floor(Number(value)||0));if(currency==='coins'){localStorage.setItem('uno_cash_balance',String(n));updateClubWalletUI?.()}else if(currency==='ether')localStorage.setItem('uno_capital_ether',String(n));else if(currency==='nebula')localStorage.setItem('uno_capital_nebula',String(n));scheduleClubProfileCloudSync?.()};
+  window.getCashRewardBalance=function(){return 0};window.setCashRewardBalance=function(){};window.addCashReward=function(n){capitalCashReward(n,'Premio convertido a efectivo')};
+  window.updateCashWalletUI=function(){updateClubWalletUI?.();document.getElementById('clubCashCosmetics')?.remove();document.querySelectorAll('[data-cash-reward-pack]').forEach(x=>x.remove());document.getElementById('unoPassUpgradeBtn')?.remove()};
+  window.claimClubSeasonCashReward=function(level){const d=getClubSeason(),n=Math.floor(Number(level)||0),xp=Math.max(0,Number(d.xp)||0),claimed=new Set(d.claimedPlus||[]);if(n<1||n>CLUB_SEASON_MAX_LEVEL||xp<n*CLUB_SEASON_XP_PER_LEVEL||claimed.has(n))return;const r=clubSeasonReward(n,'plus');claimed.add(n);d.claimedPlus=[...claimed];saveClubSeason(d);capitalCashReward(r.amount,'Recompensa del pase');renderClubSeasonHub();showToast('🎁 Nivel '+n+': +'+capitalMoney(r.amount)+' Efectivo.','success')};
+  window.buyClubSeasonCashUpgrade=function(){if(localStorage.getItem('uno_club_pass_cash_rewards')==='1')return;if(!capitalStorePay('coins',1200000,'Mejora del pase de recompensas'))return;localStorage.setItem('uno_club_pass_cash_rewards','1');showToast('Pase mejorado: las recompensas adicionales se entregan en efectivo.','success');renderClubSeasonHub()};
+  window.buyCardEvolutionTokens=function(){showToast('Las mejoras ahora se pagan directamente en efectivo.','info')};
+  window.evolveCardStyle=function(id){const style=CARD_EVOLUTION_STYLES.find(x=>x.id===id);if(!style)return;if(id!=='classic'&&!ownedCardSkins().includes(id)){showToast('Primero desbloqueá el estilo '+style.name+'.','warn');return}const level=getCardEvolutionLevel(id);if(level>=4){showToast('¡Este estilo ya alcanzó su evolución máxima!','success');return}const cost=Math.max(1,CARD_EVOLUTION_TOKEN_COST[level]*25000);if(!capitalStorePay('coins',cost,'Evolución de cartas'))return;const levels=getCardEvolutionLevels();levels[id]=level+1;localStorage.setItem('uno_card_evolution_levels',JSON.stringify(levels));showToast('✨ '+style.name+' evolucionó.','success');renderCashStore();if(getEquippedCardSkin()===id&&typeof renderGameTable==='function'&&state?.room)renderGameTable()};
+  try{Object.values(CAPITAL_JOBS).forEach(j=>{j.base=Math.max(100000,Number(j.base)||0);j.diamonds=0})}catch(e){}
+  document.getElementById('unoPassUpgradeBtn')?.remove();document.getElementById('clubCashCosmetics')?.remove();document.getElementById('clubCashBalance')?.closest('section')?.remove();document.getElementById('homeCashIcon')?.parentElement?.remove();document.querySelectorAll('[data-cash-reward-pack]').forEach(x=>x.remove());
+})();
+</script>
+<script>(function(){try{updateClubWalletUI?.();updateCashWalletUI?.();}catch(e){}})();</script>
+<script>
+(function(){
+  try{
+    if(localStorage.getItem('uno_finance_cash_migration_v4')==='1')return;
+    const cashKey='uno_cash_balance',cash=Math.max(0,Math.floor(Number(localStorage.getItem(cashKey)||0)));
+    const oldCashKey=['uno','club','points'].join('_'),oldPremiumKey=['uno','plus','balance'].join('_');
+    const oldCash=Math.max(0,Math.floor(Number(localStorage.getItem(oldCashKey)||0)));
+    const oldPremium=Math.max(0,Math.floor(Number(localStorage.getItem(oldPremiumKey)||0)));
+    const oldEvolution=Math.max(0,Math.floor(Number(localStorage.getItem('uno_card_evolution_tokens')||0)));
+    const total=cash+oldCash+oldPremium+oldEvolution*25000;
+    if(total!==cash)localStorage.setItem(cashKey,String(total));
+    localStorage.removeItem(oldCashKey);localStorage.removeItem(oldPremiumKey);localStorage.removeItem('uno_card_evolution_tokens');
+    localStorage.setItem('uno_finance_cash_migration_v4','1');
+    try{updateClubWalletUI?.();capitalRenderWallet?.();scheduleClubProfileCloudSync?.()}catch(e){}
+  }catch(e){console.warn('Cash migration v4:',e)}
+})();
+</script>
+
+<script id="uno-economy-compatibility-bridge">
+(function(){
+ "use strict";
+ const safeRead=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||"");return v==null?d:v}catch(_){return d}};
+ const safeWrite=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+ const money=n=>"$"+Math.floor(Number(n)||0).toLocaleString("es-AR");
+ if(typeof window.showToast!=="function")window.showToast=(m)=>console.info("UNO! CLUB:",m);
+ if(typeof window.capitalBankEnsure!=="function")window.capitalBankEnsure=function(){
+  const k="uno_capital_bank_v1",b=safeRead(k,{balance:0,cardBalance:0,account:"",lastInterest:Date.now(),depositSuspicionCents:0,depositSuspicionStage:0,policeCases:[]});
+  if(!b.account)b.account="UNO-"+Math.random().toString(36).slice(2,10).toUpperCase();
+  b.balance=Math.max(0,Number(b.balance)||0);b.cardBalance=Math.max(0,Number(b.cardBalance)||0);b.depositSuspicionCents=Math.max(0,Number(b.depositSuspicionCents)||0);b.depositSuspicionStage=Math.max(0,Number(b.depositSuspicionStage)||0);b.policeCases=Array.isArray(b.policeCases)?b.policeCases:[];
+  safeWrite(k,b);return b;
+ };
+ if(typeof window.capitalSaveBank!=="function")window.capitalSaveBank=b=>safeWrite("uno_capital_bank_v1",b);
+ if(typeof window.capitalBankLog!=="function")window.capitalBankLog=(type,amount,note)=>{const a=safeRead("uno_capital_bank_history",[]);a.unshift({type,amount,note,at:Date.now()});safeWrite("uno_capital_bank_history",a.slice(0,40));};
+ if(typeof window.capitalPoliceAuditDeposit!=="function")window.capitalPoliceAuditDeposit=function(amount,source,b){
+  b=b||window.capitalBankEnsure();amount=Math.max(0,Math.floor(Number(amount)||0));if(!amount)return 0;
+  b.depositSuspicionCents=(Number(b.depositSuspicionCents)||0)+amount;b.policeCases=Array.isArray(b.policeCases)?b.policeCases:[];
+  const old=Math.min(10,Math.floor(Number(b.depositSuspicionStage)||0)),next=Math.min(10,Math.floor(b.depositSuspicionCents/100000));
+  for(let n=old+1;n<=next;n++)b.policeCases.unshift({id:"POL-"+Date.now().toString(36)+"-"+n,amount,threshold:n*100000,totalDeposited:b.depositSuspicionCents,source,at:Date.now(),status:n===10?"investigacion formal":"alerta preventiva",stage:n});
+  if(next>old){b.depositSuspicionStage=next;window.capitalBankLog("police",0,"Alerta policial "+next+"/10 · depósitos acumulados "+money(b.depositSuspicionCents));window.showToast(next===10?"La Policía abrió una investigación formal al superar UNO$ 1.000.000.":"Alerta preventiva: depósitos acumulados "+money(b.depositSuspicionCents)+".");}
+  window.capitalSaveBank(b);return next-old;
+ };
+ if(typeof window.capitalCardsEnsure!=="function")window.capitalCardsEnsure=function(){
+  const k="uno_capital_virtual_cards_v2";let a=safeRead(k,[]);if(!Array.isArray(a))a=[];
+  
+  safeWrite(k,a);return a;
+ };
+ if(typeof window.capitalCardCreate!=="function")window.capitalCardCreate=function(){
+  document.getElementById("unoCardChooser")?.remove();
+  const wrap=document.createElement("div");wrap.id="unoCardChooser";wrap.className="fixed inset-0 z-[10080] grid place-items-center bg-black/85 p-3";
+  wrap.innerHTML='<section class="w-full max-w-lg rounded-3xl border border-cyan-200/20 bg-slate-950 p-4 text-white"><h3 class="text-xl font-black">Diseñá tu nueva tarjeta</h3><p class="mt-1 text-xs text-slate-400">Elegí banco, categoría y límite.</p><label class="mt-3 block text-xs">Banco<select id="ucb" class="mt-1 w-full rounded-xl bg-slate-800 p-3"><option>UNO BANK</option><option>EYN BANK</option><option>NEBULA BANK</option><option>BANCO SOMBRA</option></select></label><label class="mt-3 block text-xs">Categoría<select id="uct" class="mt-1 w-full rounded-xl bg-slate-800 p-3"><option value="classic">Clásica · $250.000</option><option value="gold">Gold · $1.000.000</option><option value="platinum">Platinum · $3.000.000</option><option value="black">Black · $10.000.000</option><option value="nebula">Nebula · $5.000.000</option></select></label><label class="mt-3 block text-xs">Tipo<select id="ucy" class="mt-1 w-full rounded-xl bg-slate-800 p-3"><option value="debit">Débito</option><option value="credit">Crédito</option></select></label><div id="ucpreview" class="mt-4 rounded-2xl border border-white/10 bg-gradient-to-br from-slate-700 to-slate-950 p-5"><b>UNO! CLUB</b><div class="mt-8 text-xl font-black">NUEVA TARJETA</div><div class="mt-4 text-xs">•••• •••• •••• 2048</div></div><div class="mt-4 flex gap-2"><button id="uccancel" class="flex-1 rounded-xl bg-white/10 p-3">Cancelar</button><button id="ucsave" class="flex-1 rounded-xl bg-cyan-300 p-3 font-black text-slate-950">Emitir tarjeta</button></div></section>';
+  document.body.appendChild(wrap);const refresh=()=>{const shadow=wrap.querySelector("#ucb").value==="BANCO SOMBRA";wrap.querySelector("#uct").disabled=shadow;wrap.querySelector("#ucy").disabled=shadow;if(shadow){wrap.querySelector("#uct").value="shadow";wrap.querySelector("#ucpreview").className="mt-4 rounded-2xl border border-rose-300/40 bg-gradient-to-br from-purple-950 to-black p-5";wrap.querySelector("#ucpreview").innerHTML='<b>☾ BANCO SOMBRA</b><div class="mt-8 text-xl font-black">UMBRA · SIN LÍMITE</div><div class="mt-4 text-xs">•••• •••• •••• 2048 · ALTA SOSPECHA</div>';}else{wrap.querySelector("#ucpreview").className="mt-4 rounded-2xl border border-cyan-300/30 bg-gradient-to-br from-cyan-800 to-slate-950 p-5";wrap.querySelector("#ucpreview").innerHTML='<b>'+wrap.querySelector("#ucb").value+'</b><div class="mt-8 text-xl font-black">'+wrap.querySelector("#uct").selectedOptions[0].text.split(" · ")[0].toUpperCase()+'</div><div class="mt-4 text-xs">•••• •••• •••• 2048</div>';}};wrap.querySelectorAll("#ucb,#uct,#ucy").forEach(x=>x.addEventListener("change",refresh));refresh();
+  wrap.querySelector("#uccancel").onclick=()=>wrap.remove();wrap.querySelector("#ucsave").onclick=()=>{const bank=wrap.querySelector("#ucb").value,shadow=bank==="BANCO SOMBRA",tier=shadow?"shadow":wrap.querySelector("#uct").value,type=shadow?"clandestine":wrap.querySelector("#ucy").value,cards=window.capitalCardsEnsure();if(cards.length>=6){window.showToast("Podés tener hasta seis tarjetas.");return}if(shadow&&cards.some(c=>c.clandestine)){window.showToast("Banco Sombra solo emite una tarjeta única.");return}const limits={classic:250000,gold:1000000,platinum:3000000,black:10000000,nebula:5000000};cards.push({id:"vc-"+Date.now().toString(36),bank,brand:shadow?"UMBRA":tier==="nebula"?"NEBULA":"VISA",type,tier,number:Array.from({length:16},()=>Math.floor(Math.random()*10)).join("").match(/.{1,4}/g).join(" "),holder:"TITULAR UNO CLUB",expiry:"12/31",created:Date.now(),active:true,clandestine:shadow,limit:shadow?null:(type==="credit"?limits[tier]||250000:0),used:0});safeWrite("uno_capital_virtual_cards_v2",cards);if(shadow){const b=window.capitalBankEnsure();b.shadowSuspicion=b.shadowSuspicion||0;window.capitalSaveBank(b);}wrap.remove();window.capitalRenderEconomy?.();document.getElementById("capitalCardsList")?.scrollIntoView({behavior:"smooth",block:"center"});window.showToast("Tarjeta emitida correctamente.");};
+ };
+ if(typeof window.capitalCardCharge!=="function")window.capitalCardCharge=function(amount,shop){
+  const cards=window.capitalCardsEnsure().filter(c=>c.active!==false);if(!cards.length)return false;const card=cards.find(c=>c.id===window.__unoSelectedCardId)||cards[0];window.__unoSelectedCardId=null;
+  if(card.clandestine||card.type==="clandestine"){const b=window.capitalBankEnsure();b.shadowSuspicion=Math.min(100,(Number(b.shadowSuspicion)||0)+12);b.shadowCardUses=(Number(b.shadowCardUses)||0)+1;b.policeCases.unshift({id:"SOMBRA-"+Date.now(),amount,source:"shadow-card",at:Date.now(),status:"alerta por tarjeta clandestina",suspicion:b.shadowSuspicion});window.capitalSaveBank(b);window.capitalBankLog("shadow-card",amount,"Uso de Banco Sombra · sospecha +12");window.showToast("La Policía detectó el uso de Banco Sombra.");return true;}
+  if(card.type==="debit"){const b=window.capitalBankEnsure();if(b.cardBalance<amount){window.showToast("Saldo insuficiente en la tarjeta.");return false;}b.cardBalance-=amount;window.capitalSaveBank(b);return true;}
+  if((Number(card.used)||0)+amount>(Number(card.limit)||0)){window.showToast("Límite de crédito insuficiente.");return false;}card.used=(Number(card.used)||0)+amount;safeWrite("uno_capital_virtual_cards_v2",cards);return true;
+ };
+ if(typeof window.unoBankFmt!=="function")window.unoBankFmt=money;
+ if(typeof window.UNO_ILLEGAL_CHAT_KEY!=="string")window.UNO_ILLEGAL_CHAT_KEY="uno_illegal_chat_v1";
+ if(typeof window.updateClubWalletUI!=="function")window.updateClubWalletUI=function(){const n=Number(localStorage.getItem("uno_cash_balance")||0).toLocaleString("es-AR");["clubPointsBalance","cashBalanceStore","homeCashBalance","cashStoreBalance"].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=n;});};
+ if(typeof window.capitalSetWallet!=="function")window.capitalSetWallet=function(currency,value){const n=Math.max(0,Math.floor(Number(value)||0));if(currency==="coins")localStorage.setItem("uno_cash_balance",String(n));else if(currency==="ether")localStorage.setItem("uno_capital_ether",String(n));else if(currency==="nebula")localStorage.setItem("uno_capital_nebula",String(n));window.updateClubWalletUI();};
+ if(typeof window.unoBankLoanPreview!=="function")window.unoBankLoanPreview=function(){const amount=Number(document.getElementById("unoBankLoanAmount")?.value)||0,months=Number(document.getElementById("unoBankLoanMonths")?.value)||0,rate=Number(document.getElementById("unoBankLoanRate")?.value)||0,box=document.getElementById("unoBankLoanPreview");if(box)box.textContent=amount>0&&months>0?"Total estimado: "+money(Math.ceil(amount*Math.pow(1+rate,months))):"Ingresá importe y plazo válidos.";};
+ if(typeof window.unoIllegalSend!=="function")window.unoIllegalSend=function(e){e?.preventDefault();const input=document.getElementById("unoIllegalInput"),message=(input?.value||"").trim(),key=document.getElementById("unoIllegalContact")?.value||"sombra";if(!message)return;const all=safeRead(window.UNO_ILLEGAL_CHAT_KEY,{}),rows=all[key]||[];rows.push({mine:true,name:"Vos",text:message,at:Date.now()},{mine:false,name:"Contacto",text:"Recibí tu mensaje. Voy a revisar qué oportunidades ficticias hay disponibles y te aviso.",at:Date.now()+1});all[key]=rows.slice(-80);safeWrite(window.UNO_ILLEGAL_CHAT_KEY,all);if(input)input.value="";window.unoIllegalRender?.();};
+ if(typeof window.capitalRenderEconomy!=="function")window.capitalRenderEconomy=function(){document.getElementById("unoBankStandalone")?.classList.remove("hidden");};
+ if(typeof window.capitalCardEnsure!=="function")window.capitalCardEnsure=window.capitalCardsEnsure;
+ if(typeof window.unoBankRenderStandalone!=="function")window.unoBankRenderStandalone=function(){
+  const b=window.capitalBankEnsure(),cards=window.capitalCardsEnsure(),$=id=>document.getElementById(id);
+  if($("unoBankStandaloneAccount"))$("unoBankStandaloneAccount").textContent=b.account||"UNO";
+  if($("unoBankStandaloneBalance"))$("unoBankStandaloneBalance").textContent=money(b.balance);
+  if($("unoBankStandaloneAlias"))$("unoBankStandaloneAlias").textContent=window.capitalJobAlias?.()||"uno.club";
+  if($("unoBankStandaloneCards"))$("unoBankStandaloneCards").innerHTML=cards.map(c=>'<article class="rounded-xl border border-white/10 bg-black/25 p-3"><b>'+String(c.bank||"UNO BANK")+' · '+String(c.tier||"classic").toUpperCase()+'</b><p class="mt-2 text-xs">'+String(c.type||"debit").toUpperCase()+' · '+(c.clandestine?"SIN LÍMITE · SOSPECHA ALTA":"**** "+String(c.number||"").slice(-4))+'</p></article>').join("");
+  const history=safeRead("uno_capital_bank_history",[]);if($("unoBankStandaloneHistory"))$("unoBankStandaloneHistory").innerHTML=history.slice(0,8).map(x=>'<div class="flex justify-between border-b border-white/5 py-2 text-xs"><span>'+String(x.note||"Movimiento").replace(/[&<>]/g,"")+'</span><b>'+money(x.amount)+'</b></div>').join("")||"Sin movimientos";
+  const cases=b.policeCases||[];if($("unoBankPoliceCases"))$("unoBankPoliceCases").innerHTML=cases.slice(0,8).map(x=>'<div class="rounded-lg border border-rose-300/20 p-2 text-xs"><b>'+String(x.status||"alerta")+'</b><p>'+String(x.source||"operación")+' · '+money(x.totalDeposited||x.amount)+'</p></div>').join("")||"Sin alertas";
+ };
+ if(typeof window.unoIllegalRender!=="function")window.unoIllegalRender=function(){
+  const box=document.getElementById("unoIllegalMessages");if(!box)return;const key=document.getElementById("unoIllegalContact")?.value||"sombra",all=safeRead(window.UNO_ILLEGAL_CHAT_KEY,{}),rows=all[key]||[];
+  box.innerHTML=rows.map(x=>'<div class="rounded-xl bg-white/5 p-2 text-xs"><b>'+String(x.name||"Contacto").replace(/[&<>]/g,"")+'</b><p>'+String(x.text||"").replace(/[&<>]/g,"")+'</p></div>').join("")||"Sin mensajes todavía.";
+ };
+
+})();
+</script>
+
+</body>
+</html>
++Math.floor(Number(n)||0).toLocaleString('es-AR'));window.UNO_ILLEGAL_CHAT_KEY=UNO_ILLEGAL_CHAT_KEY;window.unoIllegalSend=unoIllegalSend;window.unoBankRenderStandalone=unoBankRenderStandalone;</script>
     <div id="unoTcgModal" class="hidden fixed inset-0 z-[120] bg-black/90 backdrop-blur-sm overflow-y-auto p-3 sm:p-6">
       <div class="max-w-5xl mx-auto rounded-3xl border border-fuchsia-400/30 bg-gradient-to-br from-zinc-900 via-slate-950 to-fuchsia-950/30 shadow-2xl">
         <div class="flex items-center justify-between gap-3 p-5 border-b border-white/10">
@@ -8765,7 +8988,7 @@ window.unoBankFmt=unoBankFmt;window.UNO_ILLEGAL_CHAT_KEY=UNO_ILLEGAL_CHAT_KEY;wi
  };
  if(typeof window.capitalCardsEnsure!=="function")window.capitalCardsEnsure=function(){
   const k="uno_capital_virtual_cards_v2";let a=safeRead(k,[]);if(!Array.isArray(a))a=[];
-  if(!a.length)a=[{id:"uno-debit-default",bank:"UNO BANK",brand:"VISA",type:"debit",tier:"classic",number:"4000 0000 0000 0001",holder:"TITULAR UNO CLUB",expiry:"12/30",created:Date.now(),active:true}];
+  
   safeWrite(k,a);return a;
  };
  if(typeof window.capitalCardCreate!=="function")window.capitalCardCreate=function(){
