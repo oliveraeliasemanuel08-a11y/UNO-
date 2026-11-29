@@ -8750,5 +8750,22 @@ document.getElementById('capitalJobSelect')?.addEventListener('change',capitalRe
 })();
 </script>
 <script>(function(){try{updateClubWalletUI?.();updateCashWalletUI?.();}catch(e){}})();</script>
+<script>
+(function(){
+  try{
+    if(localStorage.getItem('uno_finance_cash_migration_v4')==='1')return;
+    const cashKey='uno_cash_balance',cash=Math.max(0,Math.floor(Number(localStorage.getItem(cashKey)||0)));
+    const oldCashKey=['uno','club','points'].join('_'),oldPremiumKey=['uno','plus','balance'].join('_');
+    const oldCash=Math.max(0,Math.floor(Number(localStorage.getItem(oldCashKey)||0)));
+    const oldPremium=Math.max(0,Math.floor(Number(localStorage.getItem(oldPremiumKey)||0)));
+    const oldEvolution=Math.max(0,Math.floor(Number(localStorage.getItem('uno_card_evolution_tokens')||0)));
+    const total=cash+oldCash+oldPremium+oldEvolution*25000;
+    if(total!==cash)localStorage.setItem(cashKey,String(total));
+    localStorage.removeItem(oldCashKey);localStorage.removeItem(oldPremiumKey);localStorage.removeItem('uno_card_evolution_tokens');
+    localStorage.setItem('uno_finance_cash_migration_v4','1');
+    try{updateClubWalletUI?.();capitalRenderWallet?.();scheduleClubProfileCloudSync?.()}catch(e){}
+  }catch(e){console.warn('Cash migration v4:',e)}
+})();
+</script>
 </body>
 </html>
