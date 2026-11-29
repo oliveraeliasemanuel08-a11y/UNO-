@@ -8562,7 +8562,27 @@ window.capitalBankEnsure=capitalBankEnsure;window.capitalCardCreate=capitalCardC
     <script src="uno-life/uno-life-ui.js"></script>
     <script src="uno-life/uno-life-v2.js"></script>
 <script>
-        const capitalBankEnsure=window.capitalBankEnsure,capitalCardsRead=window.capitalCardsRead,capitalCardSvg=window.capitalCardSvg,capitalRead=window.capitalRead,CAPITAL_BANK_HISTORY_KEY=window.CAPITAL_BANK_HISTORY_KEY,capitalMoney=window.capitalMoney,unoBankFmt=window.unoBankFmt||window.capitalMoney,capitalJobAlias=window.capitalJobAlias,capitalSaveBank=window.capitalSaveBank,capitalBankLog=window.capitalBankLog,capitalPoliceAuditDeposit=window.capitalPoliceAuditDeposit,capitalGetWallet=window.capitalGetWallet,capitalSetWallet=window.capitalSetWallet,capitalRenderWallet=window.capitalRenderWallet,capitalRenderEconomy=window.capitalRenderEconomy,capitalQueueFlow=window.capitalQueueFlow,UNO_ILLEGAL_CHAT_KEY=window.UNO_ILLEGAL_CHAT_KEY,UNO_BANK_LOANS_KEY=window.UNO_BANK_LOANS_KEY,showToast=window.showToast;
+        // Resolución dinámica: los módulos type="module" se ejecutan después de los scripts clásicos.
+        // No capturar window.* aquí porque todavía puede no estar inicializado.
+        const capitalBankEnsure=(...a)=>{if(typeof window.capitalBankEnsure!=="function")throw new Error("Banco UNO todavía no terminó de inicializarse");return window.capitalBankEnsure(...a)};
+        const capitalCardsRead=(...a)=>window.capitalCardsRead?.(...a)||[];
+        const capitalCardSvg=(...a)=>window.capitalCardSvg?.(...a)||"";
+        const capitalRead=(...a)=>window.capitalRead?.(...a)??(()=>{try{return JSON.parse(localStorage.getItem(a[0])||"")}catch(_){return a[1]}})();
+        const CAPITAL_BANK_HISTORY_KEY=window.CAPITAL_BANK_HISTORY_KEY||"uno_capital_bank_history";
+        const capitalMoney=(...a)=>window.capitalMoney?.(...a)||("$"+Math.floor(Number(a[0])||0).toLocaleString("es-AR"));
+        const unoBankFmt=(...a)=>window.unoBankFmt?.(...a)||capitalMoney(...a);
+        const capitalJobAlias=(...a)=>window.capitalJobAlias?.(...a)||"uno.club";
+        const capitalSaveBank=(...a)=>window.capitalSaveBank?.(...a);
+        const capitalBankLog=(...a)=>window.capitalBankLog?.(...a);
+        const capitalPoliceAuditDeposit=(...a)=>window.capitalPoliceAuditDeposit?.(...a)||0;
+        const capitalGetWallet=(...a)=>window.capitalGetWallet?.(...a)||{coins:0};
+        const capitalSetWallet=(...a)=>window.capitalSetWallet?.(...a);
+        const capitalRenderWallet=(...a)=>window.capitalRenderWallet?.(...a);
+        const capitalRenderEconomy=(...a)=>window.capitalRenderEconomy?.(...a);
+        const capitalQueueFlow=(...a)=>window.capitalQueueFlow?.(...a);
+        const UNO_ILLEGAL_CHAT_KEY=window.UNO_ILLEGAL_CHAT_KEY||"uno_illegal_chat_v1";
+        const UNO_BANK_LOANS_KEY=window.UNO_BANK_LOANS_KEY||"uno_bank_loans_v1";
+        const showToast=(...a)=>window.showToast?.(...a)||console.info("UNO! CLUB:",...a);
         function unoBankLoansRead(){try{return JSON.parse(localStorage.getItem(UNO_BANK_LOANS_KEY)||'[]')}catch(e){return []}}
         function unoBankLoansSave(v){localStorage.setItem(UNO_BANK_LOANS_KEY,JSON.stringify(v))}
         function unoBankRenderLoans(){const loans=unoBankLoansRead(),box=document.getElementById('unoBankLoansList'),count=document.getElementById('unoBankLoanCount');if(count)count.textContent=loans.filter(x=>x.paid<x.months).length;if(!box)return;box.innerHTML=loans.length?loans.slice().reverse().map(l=>{const paid=Math.max(0,Number(l.paid)||0),monthly=Math.ceil(l.total/l.months),due=paid>=l.months?'CANCELADO':'Próxima cuota: '+new Date(l.nextDue).toLocaleDateString('es-AR');return '<article class="rounded-xl border border-white/10 bg-black/25 p-3"><div class="flex flex-wrap items-center justify-between gap-2"><b class="text-sm text-amber-100">Préstamo '+unoBankFmt(l.principal)+'</b><span class="text-[10px] text-slate-400">'+l.months+' meses · '+(l.rate*100)+'% mensual</span></div><div class="mt-2 grid grid-cols-2 gap-2 text-[10px] text-slate-400 sm:grid-cols-4"><span>Total: <b class="text-white">'+unoBankFmt(l.total)+'</b></span><span>Cuota: <b class="text-white">'+unoBankFmt(monthly)+'</b></span><span>Pagadas: <b class="text-emerald-200">'+paid+'/'+l.months+'</b></span><span>'+due+'</span></div>'+(paid<l.months?'<button data-loan-pay="'+l.id+'" class="mt-3 rounded-lg bg-emerald-500/15 px-3 py-2 text-[10px] font-black text-emerald-200">PAGAR CUOTA · '+unoBankFmt(Math.min(monthly,l.total-paid*monthly))+'</button>':'<div class="mt-2 text-[10px] font-black text-emerald-300">✓ PRÉSTAMO PAGADO</div>')+'</article>'}).join(''):'<p class="text-xs text-slate-500">Todavía no tenés préstamos.</p>'}
