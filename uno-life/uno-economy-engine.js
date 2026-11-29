@@ -85,8 +85,19 @@
     }
 
     function validateAccount(account) {
-      if (!account || account.playerId !== playerId || account.currency !== CONFIG.currency) {
-        fail("CORRUPT_ACCOUNT", "La cuenta local no coincide con el jugador o la moneda.");
+      if (!account || typeof account !== "object" || Array.isArray(account)) {
+        fail("CORRUPT_ACCOUNT", "La cuenta local no tiene un formato válido.");
+      }
+      // Repara datos antiguos cuyo identificador/moneda quedó desfasado.
+      // Conserva los saldos y el historial únicamente si su estructura es válida.
+      if (account.playerId !== playerId || account.currency !== CONFIG.currency) {
+        account.playerId = playerId;
+        account.currency = CONFIG.currency;
+        account.schemaVersion = CONFIG.schemaVersion;
+        account.migration = Object.assign({}, account.migration || {}, {
+          strategy: "identity_currency_repair", completedAt: now()
+        });
+        save(account);
       }
       for (const key of ["cashCents", "bankCents", "savingsCents", "loansCents"]) {
         if (!Number.isSafeInteger(account[key]) || account[key] < 0) fail("CORRUPT_BALANCE", "Se detectó un saldo inválido: " + key);
