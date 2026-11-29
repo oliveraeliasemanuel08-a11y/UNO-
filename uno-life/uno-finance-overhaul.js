@@ -1,0 +1,96 @@
+/* UNO! CLUB · Economía unificada en efectivo
+ * Se carga desde uno-life-v2.js, incluido por index.html.
+ * Las compras conservan Éter y Nébula como monedas especiales; todo lo demás usa efectivo, transferencia o tarjeta.
+ */
+(function(){
+  "use strict";
+  const money=n=>"$"+Math.floor(Number(n)||0).toLocaleString("es-AR");
+  const toast=(m,t)=>{try{window.showToast?.(m,t||"info")}catch(_){}};
+  function apply(){
+    // Sueldos mínimos: empleos del mundo financiero y trabajos generales.
+    try{
+      if(window.CAPITAL_JOBS)Object.values(window.CAPITAL_JOBS).forEach(j=>{j.base=Math.max(500000,Number(j.base)||0);j.diamonds=0});
+      if(window.UNO_LIFE_WORLD?.legalJobs)window.UNO_LIFE_WORLD.legalJobs.forEach(j=>{j.salaryCents=Math.max(1500000000,Number(j.salaryCents)||0)});
+    }catch(e){console.warn("UNO salario mínimo:",e)}
+    // Las colecciones TCG pasan a tener precios reales en efectivo.
+    try{
+      if(window.TCG_PACKS)Object.values(window.TCG_PACKS).forEach(p=>{if(Number(p.price)<10000)p.price=Math.round(Number(p.price)*1000)});
+      if(window.TCG_BOXES)Object.values(window.TCG_BOXES).forEach(p=>{if(Number(p.price)<10000)p.price=Math.round(Number(p.price)*1000)});
+      if(window.TCG_COSMETICS)window.TCG_COSMETICS.forEach(p=>{if(Number(p.price)<10000)p.price=Math.round(Number(p.price)*1000)});
+    }catch(e){console.warn("UNO precios TCG:",e)}
+    // Un único selector de pago para las compras normales.
+    const previous=window.capitalStorePay;
+    if(typeof previous==="function"&&!window.__unoCashPaymentV5){
+      window.__unoCashPaymentV5=true;
+      window.capitalStorePay=function(currency,amount,shop){
+        const n=Math.max(0,Math.floor(Number(amount)||0)),store=String(shop||"Tienda");
+        if(!Number.isSafeInteger(n)||n<0){toast("Precio no válido.","warn");return false}
+        if(!n)return true;
+        const wallet=window.capitalGetWallet?.()||{coins:0,ether:0,nebula:0};
+        if(currency==="ether"||currency==="nebula"){
+          if((Number(wallet[currency])||0)<n){toast("No tenés suficiente "+(currency==="ether"?"UNO Éter":"UNO Nébula")+".","warn");return false}
+          window.capitalSetWallet?.(currency,Number(wallet[currency])-n);return true;
+        }
+        const bank=window.capitalBankEnsure?.()||{balance:0};
+        const option=prompt("🛒 CONFIRMAR COMPRA\n"+store.toUpperCase()+"\nPrecio: "+money(n)+"\n\n1 · EFECTIVO — disponible: "+money(wallet.coins)+"\n2 · TRANSFERENCIA — saldo bancario: "+money(bank.balance)+"\n3 · TARJETA — débito o crédito\n\n0 · CANCELAR","1");
+        if(option===null||String(option).trim()==="0")return false;
+        const method=String(option).trim();
+        if(method==="1"){
+          if(Number(wallet.coins)<n){toast("Efectivo insuficiente. Necesitás "+money(n)+".","warn");return false}
+          window.capitalSetWallet?.("coins",Number(wallet.coins)-n);
+          window.capitalQueueFlow?.("coins",-n);
+        }else if(method==="2"){
+          const alias=prompt("TRANSFERENCIA\nIngresá el alias de destino.\nAlias de tu cuenta: "+(window.capitalJobAlias?.()||"uno.club"),window.capitalJobAlias?.()||"uno.club");
+          if(alias===null||!String(alias).trim())return false;
+          const current=window.capitalBankEnsure?.()||bank;
+          if(Number(current.balance)<n){toast("Saldo bancario insuficiente para transferir "+money(n)+".","warn");return false}
+          current.balance-=n;window.capitalSaveBank?.(current);
+          window.capitalBankLog?.("transfer",n,"Compra en "+store+" · transferencia a "+String(alias).trim().slice(0,40));
+          window.capitalQueueFlow?.("coins",-n);
+        }else if(method==="3"){
+          if(typeof window.capitalCardCharge!=="function"||!window.capitalCardCharge(n,store))return false;
+        }else{toast("Elegí efectivo, transferencia o tarjeta.","warn");return false}
+        window.capitalRenderWallet?.();window.capitalRenderEconomy?.();
+        toast("Compra aprobada. Pago registrado en "+store+".","success");return true;
+      };
+    }
+    // Mystery Box: precio en efectivo y selección del medio de pago.
+    const mystery=document.getElementById("tcgMysteryBox");
+    if(mystery&&!mystery.dataset.cashPaymentV5){
+      mystery.dataset.cashPaymentV5="1";
+      mystery.onclick=function(){
+        if(window.tcgRevealBusy)return;
+        const pool=window.TCG_CARDS?.filter(c=>c.kind==="Character")||[];
+        if(!pool.length){toast("No hay cartas disponibles.","error");return}
+        const card=window.tcgPickWeighted?.(pool,true);if(!card)return;
+        if(!window.capitalStorePay("coins",900000,"Mystery Box TCG"))return;
+        window.tcgCollection[card.id]=(window.tcgCollection[card.id]||0)+1;
+        window.tcgSave?.();window.updateClubWalletUI?.();window.tcgUpdatePackWallet?.();window.tcgRender?.();
+        window.tcgRevealBusy=true;
+        window.tcgShowReveal?.([card],"MYSTERY BOX",()=>toast("¡Misterio revelado! Conseguí una carta sorpresa.","success"));
+      };
+    }
+    // Etiquetas y precios legibles; sin iconografía de monedas antiguas.
+    const modal=document.getElementById("unoTcgModal");
+    if(modal){
+      modal.querySelectorAll("*").forEach(el=>{
+        if(el.children.length===0&&el.textContent){
+          el.textContent=el.textContent.replaceAll("🪙","💵").replace("puntos</b>","Efectivo</b>").replace("puntos del Club","Efectivo");
+        }
+      });
+      modal.querySelectorAll("[data-tcg-pack]").forEach(btn=>{
+        const p=window.TCG_PACKS?.[btn.dataset.tcgPack];
+        const small=btn.querySelector("small");if(p&&small)small.textContent=p.count+" cartas · "+money(p.price);
+      });
+      modal.querySelectorAll("[data-tcg-box]").forEach(btn=>{
+        const p=window.TCG_BOXES?.[btn.dataset.tcgBox];
+        const small=btn.querySelector("small");if(p&&small)small.textContent=p.packs+" sobres · "+(p.packs*8)+" cartas · "+money(p.price);
+      });
+    }
+    // Refrescar tienda y cartera tras el cambio de precios.
+    try{window.tcgRenderCosmeticShop?.();window.tcgUpdatePackWallet?.();window.capitalRenderWallet?.();window.updateClubWalletUI?.()}catch(_){}
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",apply,{once:true});else apply();
+  // El bloque financiero del index.html termina de definir algunos métodos después de los scripts externos.
+  setTimeout(apply,0);
+})();
