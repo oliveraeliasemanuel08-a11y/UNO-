@@ -7009,6 +7009,7 @@ document.querySelectorAll('[data-standalone-game]').forEach(b=>b.addEventListene
         document.getElementById('clubOpenCollection')?.addEventListener('click',()=>document.getElementById('btnOpenStore')?.click());
         renderCompetitiveRank();renderDailyReward();renderClubSeasonHub();
         document.getElementById('btnCloseSettings').onclick=()=>document.getElementById('settingsModal').classList.add('hidden');document.getElementById('btnCloseStore').onclick=()=>document.getElementById('storeModal').classList.add('hidden');
+document.getElementById('btnStoreBackMenu')?.addEventListener('click',()=>{document.getElementById('storeModal')?.classList.add('hidden');document.getElementById('homeScreen')?.classList.remove('hidden');});
         document.getElementById('btnQuickSolo').onclick = () => createNewRoom(false);
         document.getElementById('btnOpenOfflineModes').onclick = () => { document.getElementById('homeScreen').classList.add('hidden'); document.getElementById('offlineModesScreen').classList.remove('hidden'); };
         document.getElementById('btnCloseOfflineModes').onclick = () => { document.getElementById('offlineModesScreen').classList.add('hidden'); document.getElementById('homeScreen').classList.remove('hidden'); };
