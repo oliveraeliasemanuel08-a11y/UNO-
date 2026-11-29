@@ -272,10 +272,11 @@
     function deposit(amountCents,idempotencyKey){
       const amount=asCents(amountCents),before=load(),prior=Math.floor((before.suspicion?.depositedCents||0)/10000000);
       const result=move(amount,"cash","bank","deposit","Depósito de efectivo",idempotencyKey),after=load();
+      if(result.duplicate)return {...result,suspicion:clone(after.suspicion||{depositedCents:0,level:0,alerts:[],lastAlertAt:0}),newAlert:false};
       after.suspicion=after.suspicion||{depositedCents:0,level:0,alerts:[],lastAlertAt:0};after.suspicion.depositedCents+=amount;
       const steps=Math.min(10,Math.floor(after.suspicion.depositedCents/10000000));
       for(let n=prior+1;n<=steps;n++){after.suspicion.level=Math.min(100,after.suspicion.level+8);after.suspicion.alerts.push({at:now(),thresholdCents:n*10000000,level:after.suspicion.level,message:"Alerta por depósitos acumulados: UNO$ "+(n*100000).toLocaleString("es-AR")});}
-      after.suspicion.alerts=after.suspicion.alerts.slice(-30);if(steps>prior)after.suspicion.lastAlertAt=now();save(after);return {...result,suspicion:clone(after.suspicion)};
+      after.suspicion.alerts=after.suspicion.alerts.slice(-30);if(steps>prior)after.suspicion.lastAlertAt=now();save(after);return {...result,suspicion:clone(after.suspicion),newAlert:steps>prior};
     }
     function withdraw(amountCents, idempotencyKey) {
       return move(amountCents, "bank", "cash", "withdrawal", "Retiro de efectivo", idempotencyKey);
@@ -383,9 +384,9 @@
     }
     function payWithCard(cardId, amountCents, idempotencyKey, description) {
       const a = load();
-      const amount = asCents(amountCents);
       const card = a.cards.find(x => x.id === cardId);
       if (!card || card.status !== "active") fail("CARD_NOT_ACTIVE", "La tarjeta no está activa.");
+      const amount = card.kind==="clandestine" ? (Number.isSafeInteger(amountCents)&&amountCents>0?amountCents:fail("INVALID_AMOUNT","Importe inválido.")) : asCents(amountCents);
       if(card.kind!=="clandestine")requireBank(a);
       const id = String(idempotencyKey || "");
       if (!id) fail("IDEMPOTENCY_REQUIRED", "La compra necesita una clave única.");
