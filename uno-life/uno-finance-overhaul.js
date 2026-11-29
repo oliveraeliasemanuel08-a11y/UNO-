@@ -108,7 +108,7 @@
       document.querySelectorAll("#storeModal .uno-currency-icon").forEach(el=>{if(!el.textContent.trim())el.textContent="💵";});
       const walletLabel=document.querySelector("#tcgWallet")?.parentElement;if(walletLabel)walletLabel.innerHTML=walletLabel.innerHTML.replaceAll("🪙","💵").replace(/puntos/gi,"Efectivo");
       if(!window.__unoFinanceTextObserver&&document.body&&typeof MutationObserver!=="undefined"){
-        window.__unoFinanceTextObserver=new MutationObserver(()=>{if(window.__unoFinanceCleaning)return;window.__unoFinanceCleaning=true;try{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){const v=n.nodeValue;n.nodeValue=v.replaceAll("🪙","💵").replaceAll("UNOcoins Plus","Efectivo").replaceAll("UNOcoins","Efectivo").replaceAll("puntos del Club","Efectivo").replaceAll("puntos de partidas online","Efectivo").replaceAll("monedas.","Efectivo.").replaceAll("monedas!","Efectivo!");}}finally{window.__unoFinanceCleaning=false}});
+        window.__unoFinanceTextObserver=new MutationObserver(()=>{if(window.__unoFinanceCleaning)return;window.__unoFinanceCleaning=true;try{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){const v=n.nodeValue,clean=v.replaceAll("🪙","💵").replaceAll("UNOcoins Plus","Efectivo").replaceAll("UNOcoins","Efectivo").replaceAll("puntos del Club","Efectivo").replaceAll("puntos de partidas online","Efectivo").replaceAll("monedas.","Efectivo.").replaceAll("monedas!","Efectivo!");if(clean!==v)n.nodeValue=clean;}}finally{window.__unoFinanceCleaning=false}});
         window.__unoFinanceTextObserver.observe(document.body,{subtree:true,childList:true,characterData:true});
       }
     }catch(_){}
