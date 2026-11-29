@@ -113,7 +113,11 @@
       }
     }catch(_){}
   }
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",apply,{once:true});else apply();
-  // El bloque financiero del index.html termina de definir algunos métodos después de los scripts externos.
-  setTimeout(apply,0);
+  let attempts=0;
+  function bootstrap(){
+    apply();
+    // index.html declara el procesador de pagos en un bloque posterior; reintentar brevemente hasta que exista.
+    if(!window.__unoCashPaymentV5&&attempts++<40)setTimeout(bootstrap,50);
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bootstrap,{once:true});else bootstrap();
 })();
