@@ -24,7 +24,7 @@ function showPaymentMenu(amountCents,description,idempotencyKey,onPaid){
  const wrap=document.createElement("div");wrap.id="unoLifePaymentMenu";wrap.className="fixed inset-0 z-[10020] grid place-items-center bg-black/80 p-3 backdrop-blur-md";
  wrap.innerHTML='<section class="w-full max-w-md overflow-hidden rounded-3xl border border-emerald-300/20 bg-[#07130f] shadow-2xl"><header class="border-b border-white/10 p-4"><div class="text-[9px] font-black tracking-[.24em] text-emerald-300">UNO LIFE · CHECKOUT</div><h3 class="mt-1 text-xl font-black">Elegí cómo pagar</h3><p class="mt-1 text-xs text-zinc-400">'+esc(description)+'</p><div class="mt-3 text-2xl font-black text-emerald-200">'+money(amountCents)+'</div></header><div class="grid gap-2 p-4"><button data-pay-method="cash" class="rounded-xl border border-emerald-300/20 bg-emerald-950/40 p-3 text-left"><b>💵 Efectivo</b><small class="mt-1 block text-zinc-400">Dinero físico · '+money(economy.getBalance().cashCents)+'</small></button><button data-pay-method="bank" class="rounded-xl border border-sky-300/20 bg-sky-950/40 p-3 text-left"><b>🏦 Transferencia bancaria</b><small class="mt-1 block text-zinc-400">Cuenta bancaria · '+money(economy.getBalance().bankCents)+'</small></button><button data-pay-method="card" class="rounded-xl border border-violet-300/20 bg-violet-950/40 p-3 text-left" '+(activeCards.length?'':'disabled')+'><b>💳 Tarjeta</b><small class="mt-1 block text-zinc-400">'+(activeCards.length?activeCards.length+' tarjeta(s) disponible(s)':'No tenés tarjetas activas')+'</small></button><div id="ulPaymentCardPicker" class="hidden"><label class="text-xs text-zinc-300">Seleccioná una tarjeta<select id="ulPaymentCard" class="mt-1 w-full rounded-xl border border-white/10 bg-black/50 p-3">'+activeCards.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+' · '+esc(c.kind.toUpperCase())+'</option>').join('')+'</select></label><button data-pay-confirm-card class="mt-2 w-full rounded-xl bg-violet-300 p-3 text-xs font-black text-violet-950">Confirmar tarjeta</button></div><button data-pay-cancel class="rounded-xl border border-white/10 p-3 text-xs font-bold text-zinc-300">Cancelar</button></div></section>';
  document.body.appendChild(wrap);const close=()=>wrap.remove();wrap.querySelector('[data-pay-cancel]').onclick=close;
- const finish=(method,cardId)=>{try{if(method==="card"){const card=activeCards.find(c=>c.id===cardId);if(!card)throw Error("Tarjeta no válida.");economy.payWithCard(card.id,amountCents,idempotencyKey,description);selectedPay="card";}else{economy.spend(amountCents,{method,idempotencyKey,destination:"uno_life_store",description});selectedPay=method;}localStorage.setItem("uno_life_payment_method",selectedPay);close();onPaid?.(method);updateStoreWidget();}catch(e){failToast(e);}};
+ const finish=(method,cardId)=>{try{if(method==="card"){const card=activeCards.find(c=>c.id===cardId);if(!card)throw Error("Tarjeta no válida.");economy.payWithCard(card.id,amountCents,idempotencyKey,description);if(card.kind==="clandestine"){checkPolice(amountCents,"card","clandestine_card");toast("Alerta: la policía detectó el uso de la tarjeta clandestina.");}selectedPay="card";}else{economy.spend(amountCents,{method,idempotencyKey,destination:"uno_life_store",description});selectedPay=method;}localStorage.setItem("uno_life_payment_method",selectedPay);close();onPaid?.(method);updateStoreWidget();}catch(e){failToast(e);}};
  wrap.querySelectorAll('[data-pay-method]').forEach(btn=>btn.onclick=()=>{if(btn.dataset.payMethod==="card"){wrap.querySelector('#ulPaymentCardPicker').classList.remove('hidden');return;}finish(btn.dataset.payMethod);});
  wrap.querySelector('[data-pay-confirm-card]').onclick=()=>finish('card',wrap.querySelector('#ulPaymentCard').value);
 }
@@ -213,7 +213,7 @@ function doAction(action,el){
  if(action==="close")return close();
  if(action==="open")return open("home");
  if(action==="cards")return open("cards");
- if(action==="deposit"){const n=parseAmount();economy.deposit(n,"deposit:"+playerId+":"+Date.now());toast("Depósito realizado.");render();updateStoreWidget();return;}
+ if(action==="deposit"){const n=parseAmount(),result=economy.deposit(n,"deposit:"+playerId+":"+Date.now());if(result.suspicion&&result.suspicion.level>0)checkPolice(n,"bank","deposit_threshold");toast("Depósito realizado.");render();updateStoreWidget();return;}
  if(action==="withdraw"){const n=parseAmount();economy.withdraw(n,"withdraw:"+playerId+":"+Date.now());toast("Retiro realizado.");render();updateStoreWidget();return;}
  if(action==="salary")return paySalary();
  if(action==="check-offer")return checkOffer();
@@ -257,5 +257,17 @@ window.updateClubWalletUI=window.updateClubWalletUI||function(){try{updateStoreW
 window.capitalSetWallet=window.capitalSetWallet||function(){window.updateClubWalletUI();};
 window.capitalStorePay=window.capitalStorePay||function(amount,description){return payLifePurchase(Math.round(Number(amount)*100),description||"Compra UNO LIFE","legacy-store:"+playerId+":"+Date.now(),()=>{});};
 window.capitalBankEnsure();
+
+
+function processCompanyInvestments(){
+ worldState=readWorld();const holdings=worldState.companyInvestments||{},now=Date.now();let changed=false;
+ for(const [id,h] of Object.entries(holdings)){const c=WORLD.companies.find(x=>x.id===id);if(!c||!h.shares)continue;const last=Number(h.lastDividendAt)||now;if(now-last<86400000)continue;
+ const base=Number(c.dividendBps)||(c.quality==="premium"?180:c.quality==="emergente"?45:110),swing=((Math.floor(now/86400000)+id.length*3)%13)-6,yieldBps=Math.max(0,base+swing),payout=Math.floor((Number(h.costCents)||0)*yieldBps/10000);
+ if(payout>0){try{economy.receive(payout,{method:"cash",idempotencyKey:"company-dividend:"+playerId+":"+id+":"+Math.floor(now/86400000),type:"company_dividend",source:"company_profit",description:"Dividendos · "+c.name,metadata:{companyId:id,quality:c.quality,risk:c.risk}});}catch(err){console.warn("UNO LIFE dividendos:",err);}}
+ h.lastDividendAt=now;h.lastYieldBps=yieldBps;h.marketValueCents=Math.max(0,Math.floor((Number(h.marketValueCents)||Number(h.costCents)||0)*(1+(Number(c.growthBps)||200)/10000/30)));changed=true;
+ }
+ if(changed){worldState.companyInvestments=holdings;saveWorld(worldState);}
+}
+setInterval(processCompanyInvestments,60000);processCompanyInvestments();
 
 })();
