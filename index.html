@@ -3753,6 +3753,8 @@ body.performance-low .uno-card-art .evo-particle{display:none}
             }, 3200);
         }
 
+        window.showToast=showToast;
+
         function generateRoomCode() {
             const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
             let code = '';
@@ -6125,6 +6127,7 @@ function updateCashWalletUI(){const v=getCashRewardBalance().toLocaleString('es-
           localStorage.setItem('uno_cash_balance',String(balance+reward));localStorage.setItem('uno_club_daily_last',today);localStorage.setItem('uno_club_daily_streak',String(streak));updateClubWalletUI();renderDailyReward();showToast('¡Reclamaste '+reward+' monedas! Racha: '+streak+'/7 días.','success');
         }
         function updateClubWalletUI(){const v=Number(localStorage.getItem('uno_cash_balance')||0).toLocaleString('es-AR');['clubPointsBalance','cashBalanceStore','homeCashBalance','cashStoreBalance'].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent=v})}
+        window.updateClubWalletUI=updateClubWalletUI;
         const UNO_CARD_SKINS=[
           {id:'inferno',name:'INFERNO',price:420,rarity:'Legendaria',desc:'Fuego, brasas y aura volcánica',emoji:'🔥'},
           {id:'frost',name:'FROST',price:380,rarity:'Épica',desc:'Cristal helado y brillo glacial',emoji:'❄️'},
@@ -8165,14 +8168,14 @@ document.getElementById('btnStoreBackMenu')?.addEventListener('click',()=>{docum
         // UNO CAPITAL · BANCO PERSONAL + MERCADO DE EMPRESAS
         // =========================================================
         const CAPITAL_COMPANIES=[
-          {id:'eyn',name:'EYN Corporation',sector:'Tecnología y desarrollo',base:1800,vol:.85,div:.0010,desc:'Software, infraestructura y productos digitales.'},
-          {id:'uno_games',name:'UNO Games Studio',sector:'Videojuegos',base:1250,vol:1.15,div:.0008,desc:'Juegos, torneos y experiencias interactivas.'},
-          {id:'nebula_media',name:'Nebula Media',sector:'Medios y entretenimiento',base:2350,vol:1.25,div:.0007,desc:'Contenido, streaming y eventos.'},
-          {id:'club_market',name:'Club Market',sector:'Comercio',base:760,vol:.65,div:.0012,desc:'Tiendas, accesorios y artículos del club.'},
-          {id:'pixel_lab',name:'Pixel Lab',sector:'Diseño digital',base:980,vol:.95,div:.0009,desc:'Diseño, arte SVG y personalización.'},
-          {id:'quantum_net',name:'Quantum Networks',sector:'Telecomunicaciones',base:3100,vol:1.35,div:.0006,desc:'Redes, servidores y conectividad.'},
-          {id:'arcade_food',name:'Arcade Foods',sector:'Gastronomía',base:540,vol:.55,div:.0014,desc:'Restaurantes y servicios para jugadores.'},
-          {id:'stellar_bank',name:'Stellar Bank',sector:'Finanzas',base:4200,vol:.75,div:.0011,desc:'Servicios bancarios y crédito simulado.'}
+          {id:'eyn',name:'EYN Corporation',sector:'Tecnología y desarrollo',base:1800,vol:.85,div:.0010,quality:'premium',risk:12,desc:'Software, infraestructura y productos digitales. Empresa premium con balances estables.'},
+          {id:'uno_games',name:'UNO Games Studio',sector:'Videojuegos',base:1250,vol:1.15,div:.0008,quality:'estándar',risk:34,desc:'Juegos, torneos y experiencias interactivas. Calidad estándar y crecimiento moderado.'},
+          {id:'nebula_media',name:'Nebula Media',sector:'Medios y entretenimiento',base:2350,vol:1.25,div:.0007,quality:'emergente',risk:61,desc:'Contenido, streaming y eventos. Empresa emergente de alta volatilidad.'},
+          {id:'club_market',name:'Club Market',sector:'Comercio',base:760,vol:.65,div:.0012,quality:'premium',risk:16,desc:'Tiendas, accesorios y artículos del club. Demanda estable.'},
+          {id:'pixel_lab',name:'Pixel Lab',sector:'Diseño digital',base:980,vol:.95,div:.0009,quality:'estándar',risk:29,desc:'Diseño, arte SVG y personalización. Calidad y riesgo intermedios.'},
+          {id:'quantum_net',name:'Quantum Networks',sector:'Telecomunicaciones',base:3100,vol:1.35,div:.0006,quality:'emergente',risk:68,desc:'Redes, servidores y conectividad. Potencial alto con volatilidad elevada.'},
+          {id:'arcade_food',name:'Arcade Foods',sector:'Gastronomía',base:540,vol:.55,div:.0014,quality:'premium',risk:10,desc:'Restaurantes y servicios para jugadores. Flujo estable.'},
+          {id:'stellar_bank',name:'Stellar Bank',sector:'Finanzas',base:4200,vol:.75,div:.0011,quality:'premium',risk:14,desc:'Servicios bancarios y crédito simulado. Institución consolidada.'}
         ];
         const CAPITAL_BANK_KEY='uno_capital_bank_v1',CAPITAL_COMPANY_KEY='uno_capital_company_shares',CAPITAL_BANK_HISTORY_KEY='uno_capital_bank_history';
         function capitalBank(){return capitalRead(CAPITAL_BANK_KEY,{balance:0,account:'',lastInterest:Date.now()})}
@@ -8370,7 +8373,7 @@ document.getElementById('btnStoreBackMenu')?.addEventListener('click',()=>{docum
         }
         function capitalNpcChatHistory(){const h=capitalRead('uno_capital_npc_chat_v1',[]);return Array.isArray(h)?h:[]}
         function capitalNpcChatRender(){const box=document.getElementById('capitalNpcChatLog');if(!box)return;const rows=capitalNpcChatHistory();box.innerHTML=rows.length?rows.slice(-18).map(x=>'<div class="'+(x.role==='user'?'ml-5 text-right':'mr-5 text-left')+'"><span class="inline-block rounded-xl '+(x.role==='user'?'bg-cyan-400/10 text-cyan-100':'bg-violet-400/10 text-violet-100')+' px-3 py-2">'+String(x.text||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</span></div>').join(''):'<p class="text-slate-500">Todavía no hay mensajes. ¡Empezá la charla!</p>';box.scrollTop=box.scrollHeight}
-        function capitalNpcChatSend(){const input=document.getElementById('capitalNpcChatInput'),text=String(input?.value||'').trim();if(!text)return;const rows=capitalNpcChatHistory();rows.push({role:'user',text:text.slice(0,240),at:Date.now()});const reply=capitalNpcSmartReply(text,['Sombra-17','El Contador','Nébula Gris'][Math.floor(Math.random()*3)]);rows.push({role:'npc',text:reply,at:Date.now()});localStorage.setItem('uno_capital_npc_chat_v1',JSON.stringify(rows.slice(-60)));if(input)input.value='';capitalNpcChatRender()}
+        function capitalNpcChatSend(){const input=document.getElementById('capitalNpcChatInput'),text=String(input?.value||'').trim();if(!text)return;const rows=capitalNpcChatHistory();rows.push({role:'user',text:text.slice(0,240),at:Date.now()});const persona=['Sombra-17','El Contador','Nébula Gris'][Math.floor(Math.random()*3)],reply=capitalNpcSmartReply(text,persona);rows.push({role:'npc',text:reply,at:Date.now()});localStorage.setItem('uno_capital_npc_chat_v1',JSON.stringify(rows.slice(-60)));if(input)input.value='';capitalNpcChatRender()}
 
         function capitalJobWork(){const state=capitalJobState(),today=capitalJobDay();if(state.day!==today){state.day=today;state.shifts=0}const now=Date.now();if(Number(state.jailUntil||0)>now){showToast('🚔 Estás detenido. Te liberan en '+Math.ceil((state.jailUntil-now)/60000)+' min.','warn');capitalRenderJobs();return}if(now-(Number(state.lastWork)||0)<1800000){showToast('Podés cobrar nuevamente en 30 minutos.','warn');capitalRenderJobs();return}const id=document.getElementById('capitalJobSelect')?.value||'courier',job=CAPITAL_JOBS[id];if(!job)return;const passXP=Math.max(0,Number(getClubSeason?.().xp)||0);if((Number(state.level)||1)<job.required){showToast('🔒 Necesitás nivel laboral '+job.required+'.','warn');capitalRenderJobs();return}if(job.passXP&&passXP<job.passXP){showToast('🔒 Este cargo exige '+capitalMoney(job.passXP)+' XP acumulada del UNOpass.','warn');capitalRenderJobs();return}const gross=capitalJobEstimate(id),wallet=capitalGetWallet();let tax=0,net=gross;if(job.illegal&&Math.random()*100<job.risk){const fine=Math.min(wallet.coins,Math.floor(gross*(.35+Math.random()*.45)));state.jailUntil=now+(5+Math.floor(Math.random()*16))*60000;state.lastWork=now;state.shifts=(Number(state.shifts)||0)+1;state.history=Array.isArray(state.history)?state.history:[];state.history.unshift({job:job.name,net:0,gross,tax:0,diamonds:0,at:now,caught:true,fine});state.history=state.history.slice(0,30);localStorage.setItem(CAPITAL_JOB_KEY,JSON.stringify(state));capitalSetWallet('coins',wallet.coins-fine);showToast('🚨 ¡Te atraparon! Multa: '+capitalMoney(fine)+' Efectivo. Detención temporal.','danger');capitalRenderWallet();capitalRenderJobs();capitalRenderEconomy();return}else if(!job.illegal){tax=Math.floor(gross*.05);net=gross-tax}
           state.pendingSalary=(Number(state.pendingSalary)||0)+net;state.pendingJob=id;state.pendingAt=now;
