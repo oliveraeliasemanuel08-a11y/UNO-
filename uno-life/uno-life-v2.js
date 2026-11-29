@@ -34,7 +34,11 @@ function init(){
  function installStoreBack(){const modal=$("#storeModal"),header=modal?.querySelector(".sticky")||modal?.querySelector(".max-w-4xl > div:first-child"),close=$("#btnCloseStore");if(!modal||!header||!close||$("#btnUnoLifeBackMenu"))return;const b=document.createElement("button");b.id="btnUnoLifeBackMenu";b.type="button";b.textContent="← Volver al menú";b.className="rounded-xl border border-amber-300/30 bg-amber-950/60 px-3 py-2 text-xs font-black text-amber-100";close.parentElement.insertBefore(b,close);b.addEventListener("click",()=>{modal.classList.add("hidden");const home=$("#homeScreen");if(home)home.classList.remove("hidden");document.dispatchEvent(new CustomEvent("uno:store-back-to-menu"));});}
  function installMobile(){let style=$("#unoLifeMobileMaxStyle");if(!style){style=document.createElement("style");style.id="unoLifeMobileMaxStyle";style.textContent=[
  "body.mobile-mode,body.uno-mobile-performance{overscroll-behavior:none}",
- "body.mobile-mode #gameScreen,body.uno-mobile-performance #gameScreen{contain:layout paint;isolation:isolate}",\n "body.mobile-mode #gameScreen *,body.uno-mobile-performance #gameScreen *{scrollbar-width:thin}",\n "body.mobile-mode canvas,body.uno-mobile-performance canvas{image-rendering:auto;touch-action:pan-y}",\n "body.mobile-mode .uno-card,body.uno-mobile-performance .uno-card{backface-visibility:hidden}",\n "body.mobile-mode .casino-table *,body.uno-mobile-performance .casino-table *{text-rendering:optimizeSpeed}",
+ "body.mobile-mode #gameScreen,body.uno-mobile-performance #gameScreen{contain:layout paint;isolation:isolate}",
+ "body.mobile-mode #gameScreen *,body.uno-mobile-performance #gameScreen *{scrollbar-width:thin}",
+ "body.mobile-mode canvas,body.uno-mobile-performance canvas{image-rendering:auto;touch-action:pan-y}",
+ "body.mobile-mode .uno-card,body.uno-mobile-performance .uno-card{backface-visibility:hidden}",
+ "body.mobile-mode .casino-table *,body.uno-mobile-performance .casino-table *{text-rendering:optimizeSpeed}",
  "body.mobile-mode .casino-table,body.uno-mobile-performance .casino-table{box-shadow:none!important;background:#0b291e!important}",
  "body.mobile-mode .casino-table:before,body.uno-mobile-performance .casino-table:before{display:none!important}",
  "body.mobile-mode .table-oval-3d,body.uno-mobile-performance .table-oval-3d{transform:none!important;box-shadow:inset 0 0 0 1px #ffffff12!important;transition:none!important}",
