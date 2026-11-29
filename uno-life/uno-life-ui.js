@@ -19,6 +19,24 @@ const readWorld=()=>{try{return JSON.parse(localStorage.getItem(worldKey)||"{}")
 const saveWorld=x=>localStorage.setItem(worldKey,JSON.stringify(x));
 let worldState=readWorld(),activeTab="home",policeCase=null,selectedPay=localStorage.getItem("uno_life_payment_method")||"cash";
 function resolvePaymentMethod(){if(selectedPay==="card"){const card=economy.snapshot().cards.find(x=>x.status==="active");if(!card)throw Error("Necesitás una tarjeta activa para elegir ese medio.");return "bank";}return selectedPay==="bank"?"bank":"cash";}
+function payLifePurchase(amountCents,description,idempotencyKey){
+ const choice=prompt("ELEGÍ CÓMO PAGAR · "+description+"\n\n1 = EFECTIVO\n2 = TRANSFERENCIA BANCARIA\n3 = TARJETA\n0 = CANCELAR");
+ if(choice===null||String(choice).trim()==="0")return false;
+ const method=String(choice).trim();
+ if(method==="1"||method==="2"){
+  const selected=method==="1"?"cash":"bank";selectedPay=selected;localStorage.setItem("uno_life_payment_method",selected);
+  economy.spend(amountCents,{method:selected,idempotencyKey,destination:"uno_life_store",description});return true;
+ }
+ if(method==="3"){
+  const cards=economy.snapshot().cards.filter(x=>x.status==="active");if(!cards.length)throw Error("No tenés una tarjeta activa.");
+  const list=cards.map((c,i)=>(i+1)+" = "+c.name+" · "+c.kind.toUpperCase()).join("\\n");
+  const pick=prompt("ELEGÍ LA TARJETA\n"+list+"\n0 = CANCELAR");if(pick===null||pick==="0")return false;
+  const card=cards[Number(pick)-1];if(!card)throw Error("Tarjeta no válida.");
+  selectedPay="card";localStorage.setItem("uno_life_payment_method","card");
+  economy.payWithCard(card.id,amountCents,idempotencyKey,description);return true;
+ }
+ throw Error("Medio de pago no válido.");
+}
 const cards=[
 {id:"debit-basic",name:"Débito Básica",kind:"debit",tier:"basic",price:100,cashbackBps:0,requiredScore:0,description:"Paga directamente con tu saldo bancario."},
 {id:"debit-plus",name:"Débito Plus",kind:"debit",tier:"plus",price:350,cashbackBps:100,requiredScore:0,description:"Débito con 1% de reintegro."},
@@ -38,7 +56,7 @@ function updateStoreWidget(){
  let widget=$("#unoLifeStoreStrip");
  if(!widget){widget=document.createElement("div");widget.id="unoLifeStoreStrip";widget.className="mx-3 mt-3 rounded-2xl border border-emerald-300/25 bg-gradient-to-r from-emerald-950/90 to-slate-950 p-3";header.insertAdjacentElement("afterend",widget);}
  const b=cashBalance();
- widget.innerHTML='<div class="flex flex-wrap items-center justify-between gap-3"><div><div class="text-[10px] font-black tracking-widest text-emerald-200">UNO LIFE · BILLETERA</div><div class="mt-1 flex flex-wrap gap-2 text-xs"><span class="rounded-lg bg-black/30 px-2 py-1">💵 Efectivo: <b>'+money(b.cashCents)+'</b></span><span class="rounded-lg bg-black/30 px-2 py-1">🏦 Banco: <b>'+money(b.bankCents)+'</b></span><span class="rounded-lg bg-black/30 px-2 py-1">💳 Tarjetas: <b>'+economy.snapshot().cards.length+'/5</b></span></div></div><div class="flex flex-wrap gap-2"><button data-ul-action="open" class="rounded-xl bg-emerald-300 px-3 py-2 text-xs font-black text-emerald-950">🏦 UNO Banco</button><button data-ul-action="cards" class="rounded-xl border border-cyan-300/40 bg-cyan-950/70 px-3 py-2 text-xs font-black text-cyan-100">💳 Tarjetas</button></div></div><div class="mt-2 flex flex-wrap items-center gap-2 text-[11px]"><span class="text-zinc-400">Cobros de negocios UNO LIFE:</span><button data-ul-pay="cash" class="rounded-lg px-2 py-1 '+(selectedPay==="cash"?"bg-emerald-300 text-emerald-950":"bg-white/10 text-white")+'">💵 Efectivo</button><button data-ul-pay="bank" class="rounded-lg px-2 py-1 '+(selectedPay==="bank"?"bg-emerald-300 text-emerald-950":"bg-white/10 text-white")+'">🏦 Banco</button><button data-ul-pay="card" class="rounded-lg px-2 py-1 '+(selectedPay==="card"?"bg-emerald-300 text-emerald-950":"bg-white/10 text-white")+'" '+(economy.snapshot().cards.some(c=>c.status==="active")?"":"disabled")+'>💳 Tarjeta</button><span class="text-zinc-500">Las tiendas originales conservan sus monedas y precios.</span></div>';
+ widget.innerHTML='<div class="flex flex-wrap items-center justify-between gap-3"><div><div class="text-[10px] font-black tracking-widest text-emerald-200">UNO LIFE · BILLETERA</div><div class="mt-1 flex flex-wrap gap-2 text-xs"><span class="rounded-lg bg-black/30 px-2 py-1">💵 Efectivo: <b>'+money(b.cashCents)+'</b></span><span class="rounded-lg bg-black/30 px-2 py-1">🏦 Banco: <b>'+money(b.bankCents)+'</b></span><span class="rounded-lg bg-black/30 px-2 py-1">💳 Tarjetas: <b>'+economy.snapshot().cards.length+'/5</b></span></div></div><div class="flex flex-wrap gap-2"><button data-ul-action="open" class="rounded-xl bg-emerald-300 px-3 py-2 text-xs font-black text-emerald-950">🏦 UNO Banco</button><button data-ul-action="cards" class="rounded-xl border border-cyan-300/40 bg-cyan-950/70 px-3 py-2 text-xs font-black text-cyan-100">💳 Tarjetas</button></div></div><div class="mt-2 flex flex-wrap items-center gap-2 text-[11px]"><span class="text-zinc-400">Cobros de negocios UNO LIFE:</span><button data-ul-pay="cash" class="rounded-lg px-2 py-1 '+(selectedPay==="cash"?"bg-emerald-300 text-emerald-950":"bg-white/10 text-white")+'">💵 Efectivo</button><button data-ul-pay="bank" class="rounded-lg px-2 py-1 '+(selectedPay==="bank"?"bg-emerald-300 text-emerald-950":"bg-white/10 text-white")+'">🏦 Banco</button><button data-ul-pay="card" class="rounded-lg px-2 py-1 '+(selectedPay==="card"?"bg-emerald-300 text-emerald-950":"bg-white/10 text-white")+'" '+(economy.snapshot().cards.some(c=>c.status==="active")?"":"disabled")+'>💳 Tarjeta</button><span class="text-zinc-500">Las compras se pagan con efectivo, transferencia o tarjeta.</span></div>';
 }
 function panelShell(){
  if($("#unoLifeModal"))return;
@@ -129,7 +147,7 @@ function createStore(){
  const name=($("#ulStoreName")?.value||"").trim();if(name.length<3)throw Error("El nombre necesita al menos tres caracteres.");
  const product=$("#ulStoreProduct")?.value||"Accesorios UNO",price=Math.round(Number($("#ulStorePrice")?.value||150)*100);
  if(!Number.isSafeInteger(price)||price<100||price>100000000)throw Error("Precio fuera del rango permitido.");
- economy.spend(50000,{method:resolvePaymentMethod(),idempotencyKey:"store-found:"+playerId,destination:"business_license",description:"Licencia de comercio "+name});
+ if(!payLifePurchase(50000,"Licencia de comercio "+name,"store-found:"+playerId))return;
  const businessType=$("#ulBusinessType")?.value==="turbio"?"turbio":"legal";worldState.ownedStore={name,product,priceCents:price,businessType,customersPerHour:businessType==="turbio"?4:2,sales:0,revenueCents:0,lastProcessedAt:Date.now(),paymentMethod:selectedPay};saveWorld(worldState);toast("¡Tu comercio local ya abrió!");render();
 }
 function processOfflineStore(){
